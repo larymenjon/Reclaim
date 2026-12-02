@@ -20,6 +20,11 @@ namespace Reclaim.UI.Hud
         [SerializeField] private Color panelRaised = new Color32(0x22, 0x23, 0x1F, 0xFF);
         [SerializeField] private Color panelSunken = new Color32(0x12, 0x13, 0x11, 0xFF);
         [SerializeField] private Color border = new Color32(0x44, 0x45, 0x3E, 0xFF);
+        [SerializeField] private Color borderSubtle = new Color32(0x2E, 0x2F, 0x2A, 0xFF);
+
+        [Header("Acentos")]
+        [SerializeField] private Color accent = new Color32(0xC0, 0x61, 0x2E, 0xFF);
+        [SerializeField] private Color moss = new Color32(0x7F, 0x8C, 0x4B, 0xFF);
 
         [Header("Estados")]
         [SerializeField] private Color good = new Color32(0x67, 0xA8, 0x52, 0xFF);
@@ -44,6 +49,9 @@ namespace Reclaim.UI.Hud
         public Color PanelRaised => panelRaised;
         public Color PanelSunken => panelSunken;
         public Color Border => border;
+        public Color BorderSubtle => borderSubtle;
+        public Color Accent => accent;
+        public Color Moss => moss;
         public Color Good => good;
         public Color Critical => critical;
         public Color CriticalDark => criticalDark;

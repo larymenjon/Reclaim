@@ -10,7 +10,7 @@ namespace Reclaim.EditorTools
     /// Peças de construção da HUD do redesign: carrega tema, fontes e sprites e cria
     /// RectTransforms, imagens, textos e layouts com os valores do Figma.
     /// </summary>
-    internal sealed class HudKit
+    internal sealed partial class HudKit
     {
         public const string RedesignFolder = "Assets/UI/Redesign";
         public const string IconFolder = RedesignFolder + "/Icones";
@@ -20,13 +20,18 @@ namespace Reclaim.EditorTools
         private const string ThemePath = "Assets/Data/Config/HudTema.asset";
 
         // Caracteres que a HUD usa além do ASCII; entram no atlas logo na criação da fonte.
-        private const string ExtraCharacters = "ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç·×°";
+        private const string ExtraCharacters = "ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç·×°ªº−…“”";
 
         public HudTheme Theme { get; private set; }
         public TMP_FontAsset Regular { get; private set; }
         public TMP_FontAsset SemiBold { get; private set; }
         public TMP_FontAsset Bold { get; private set; }
         public TMP_FontAsset ExtraBold { get; private set; }
+        public TMP_FontAsset Black { get; private set; }
+        public TMP_FontAsset Medium { get; private set; }
+
+        /// <summary>Fonte de corpo do Figma (Cuprum Regular): descrições e textos longos.</summary>
+        public TMP_FontAsset Body { get; private set; }
 
         public static HudKit Load()
         {
@@ -36,12 +41,16 @@ namespace Reclaim.EditorTools
                 Regular = LoadOrCreateFont("BarlowCondensed-Regular"),
                 SemiBold = LoadOrCreateFont("BarlowCondensed-SemiBold"),
                 Bold = LoadOrCreateFont("BarlowCondensed-Bold"),
-                ExtraBold = LoadOrCreateFont("BarlowCondensed-ExtraBold")
+                ExtraBold = LoadOrCreateFont("BarlowCondensed-ExtraBold"),
+                Black = LoadOrCreateFont("BarlowCondensed-Black"),
+                Medium = LoadOrCreateFont("BarlowCondensed-Medium"),
+                Body = LoadOrCreateFont("Cuprum-Regular")
             };
 
-            if (kit.Regular == null || kit.SemiBold == null || kit.Bold == null || kit.ExtraBold == null)
+            if (kit.Regular == null || kit.SemiBold == null || kit.Bold == null || kit.ExtraBold == null
+                || kit.Black == null || kit.Medium == null || kit.Body == null)
             {
-                Debug.LogError($"[Reclaim] Fontes Barlow Condensed não encontradas em {SourceFontFolder}.");
+                Debug.LogError($"[Reclaim] Fontes Barlow Condensed ou Cuprum não encontradas em {SourceFontFolder}.");
                 return null;
             }
 
@@ -52,7 +61,10 @@ namespace Reclaim.EditorTools
 
         public Sprite Shape(string name) => LoadSprite($"{ShapeFolder}/{name}.png");
 
-        /// <summary>Configura todo PNG do redesign como sprite. Bordas 9-slice pelo sufixo "_9s".</summary>
+        /// <summary>
+        /// Configura todo PNG do redesign como sprite. Bordas 9-slice pelo sufixo "_9s";
+        /// o botão chanfrado usa borda maior para o chanfro não esticar.
+        /// </summary>
         public static void EnsureSpriteImportSettings()
         {
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { RedesignFolder });
@@ -65,7 +77,13 @@ namespace Reclaim.EditorTools
                 }
 
                 bool isIcon = path.StartsWith(IconFolder);
-                Vector4 border = path.EndsWith("_9s.png") ? new Vector4(4f, 4f, 4f, 4f) : Vector4.zero;
+                Vector4 border = Vector4.zero;
+                if (path.EndsWith("_9s.png"))
+                {
+                    float size = path.Contains("/Botao") ? 8f : 4f;
+                    border = new Vector4(size, size, size, size);
+                }
+
                 bool needsReimport = importer.textureType != TextureImporterType.Sprite
                     || importer.spriteImportMode != SpriteImportMode.Single
                     || importer.mipmapEnabled != isIcon
@@ -129,7 +147,8 @@ namespace Reclaim.EditorTools
             image.preserveAspect = sprite != null && sprite.border == Vector4.zero;
             if (sprite != null && sprite.border != Vector4.zero)
             {
-                image.type = UnityEngine.UI.Image.Type.Sliced;
+                // A borda tracejada repete o traço; as outras esticam o miolo.
+                image.type = sprite.name.Contains("Tracejada") ? UnityEngine.UI.Image.Type.Tiled : UnityEngine.UI.Image.Type.Sliced;
             }
 
             return image;

@@ -29,3 +29,9 @@ MonoBehaviour:
   activeCooldownDays: 10
   dilemmaName: "Última Celebração"
   dilemmaDescription: "Gastar recursos para manter esperança?"
+  buffs:
+  - "+30% felicidade"
+  - "−20% chance de revolta"
+  debuffs:
+  - "+10% consumo"
+  - "−10% produtividade"

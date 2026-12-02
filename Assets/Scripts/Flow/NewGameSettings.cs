@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Reclaim.Flow
 {
     /// <summary>
-    /// Escolhas do Novo Jogo que precisam atravessar cenas (líder, mapa, dificuldade, cidade, bandeira).
+    /// Escolhas do Novo Jogo que precisam atravessar cenas (líder, mapa, dificuldade, cidade, bandeira, sandbox).
     /// São poucos valores simples, por isso ficam em PlayerPrefs. Todas as chaves vivem aqui.
     /// O progresso da partida, quando existir, terá um sistema de save próprio em arquivo.
     /// </summary>
@@ -19,6 +19,7 @@ namespace Reclaim.Flow
         private const string FlagBackgroundIndexKey = Prefix + "flag_background";
         private const string FlagSymbolColorIndexKey = Prefix + "flag_symbol_color";
         private const string FlagSymbolIndexKey = Prefix + "flag_symbol";
+        private const string SandboxKey = Prefix + "sandbox";
 
         public static int GetLeaderIndex(int fallback) => PlayerPrefs.GetInt(LeaderIndexKey, fallback);
         public static void SetLeaderIndex(int index) => PlayerPrefs.SetInt(LeaderIndexKey, Mathf.Max(0, index));
@@ -55,6 +56,13 @@ namespace Reclaim.Flow
         {
             get => PlayerPrefs.GetInt(FlagSymbolIndexKey, 0);
             set => PlayerPrefs.SetInt(FlagSymbolIndexKey, Mathf.Max(0, value));
+        }
+
+        /// <summary>Modo Sandbox: sem condição de vitória. Guardado para quando a simulação tiver as chaves.</summary>
+        public static bool Sandbox
+        {
+            get => PlayerPrefs.GetInt(SandboxKey, 0) == 1;
+            set => PlayerPrefs.SetInt(SandboxKey, value ? 1 : 0);
         }
 
         public static void Save() => PlayerPrefs.Save();
