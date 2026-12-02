@@ -98,7 +98,22 @@ namespace Reclaim.Construction
 
             _fillRect.anchorMax = new Vector2(Mathf.Clamp01(progress01), 1f);
             _fillImage.color = ColorFor(progress01);
-            _label.text = $"{Mathf.CeilToInt(_building.ConstructionSecondsRemaining)} s";
+            _label.text = LabelFor(_building);
+        }
+
+        private static string LabelFor(Building building)
+        {
+            if (!building.RequiresLabor)
+            {
+                return $"{Mathf.CeilToInt(building.ConstructionSecondsRemaining)} s";
+            }
+
+            if (building.ActiveBuilders == 0)
+            {
+                return "sem construtores";
+            }
+
+            return $"{Mathf.CeilToInt(building.ConstructionSecondsRemaining)} s  ({building.ActiveBuilders}/{building.MaxBuilders})";
         }
 
         /// <summary>Escala do canvas para a barra ocupar sempre ~widthOnScreen pixels, perto ou longe.</summary>

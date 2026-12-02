@@ -6,7 +6,10 @@ using Reclaim.Gameplay;
 using Reclaim.Grid;
 using Reclaim.Input;
 using Reclaim.Population;
+using Reclaim.Research;
+using Reclaim.Settlement.AI;
 using Reclaim.Simulation;
+using Reclaim.UI.World;
 using Reclaim.Work;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,28 +18,38 @@ namespace Reclaim.Settlement
 {
     /// <summary>
     /// Monta o começo do jogo na cena de jogo: acampamento em círculo no meio do mapa com uma barraca
-    /// por família, os moradores (homem, mulher, criança) e os cachorros, árvores e sucata espalhadas,
-    /// o horizonte de montanhas e as pendências iniciais. Também liga os moradores ao sistema de trabalho
-    /// e move cada família para a casa quando ela fica pronta.
+    /// por família e a fogueira no centro, o cemitério, os moradores (homem, mulher, criança) e os
+    /// cachorros, árvores e sucata espalhadas, o horizonte de montanhas e as pendências iniciais.
+    /// Também mantém os moradores em dia com as famílias (nascimento, morte, chegada, partida),
+    /// abre o canteiro de cada obra para os construtores e muda as famílias para as casas prontas.
     /// Nasce sozinho em qualquer cena que tenha a ColonySimulation.
     /// </summary>
     public class SettlementBootstrap : MonoBehaviour
     {
         private const float SyncIntervalSeconds = 1f;
         private const int MaxPlacementAttemptsPerItem = 6;
+        private const float OuterTentRingFactor = 1.6f;
+        private const float HomeOffsetFromTent = 3f;
+        private const float MapEdgeMargin = 25f;
+        private const float CampfireFootprintRadius = 1.2f;
+        private const float StockpileDistance = 15f;
 
         private SettlementSettings _settings;
+        private CitizenAISettings _ai;
         private SettlementContext _context;
         private ColonySimulation _simulation;
         private FamilyManager _families;
         private BuildingSystem _buildings;
         private CitizenRoster _roster;
         private WorkSystem _work;
+        private CitizenDirector _director;
+        private ResearchSystem _research;
 
         private Transform _peopleRoot;
         private Transform _tentsRoot;
         private readonly Dictionary<Family, FamilyHome> _homes = new Dictionary<Family, FamilyHome>();
-        private int _tentsPlaced;
+        private readonly HashSet<Family> _populated = new HashSet<Family>();
+        private bool _campBuilt;
         private float _nextSync;
 
         // ---------- Entrada automática ----------
@@ -64,23 +77,12 @@ namespace Reclaim.Settlement
         private void Start()
         {
             _settings = SettlementSettings.LoadOrDefault();
+            _ai = CitizenAISettings.LoadOrDefault();
             _simulation = FindAnyObjectByType<ColonySimulation>();
             _families = _simulation.Families;
             _buildings = FindAnyObjectByType<BuildingSystem>();
 
-            _roster = new CitizenRoster();
-            _context = new SettlementContext
-            {
-                Settings = _settings,
-                Clock = _simulation.Clock,
-                Stock = _simulation.Resources,
-                Forestry = FindAnyObjectByType<TreeForestrySystem>(),
-                Grid = FindAnyObjectByType<GridManager>()
-            };
-            _work = new WorkSystem(_context, _roster);
-            _context.Work = _work;
-            _context.CampCenter = ResolveCampCenter();
-
+            CreateContext();
             ReplaceLegacySystems();
 
             _peopleRoot = new GameObject("Moradores").transform;
@@ -88,6 +90,11 @@ namespace Reclaim.Settlement
             _tentsRoot = new GameObject("Barracas").transform;
             _tentsRoot.SetParent(transform, false);
 
+            CreateDirector();
+            CreateResearch();
+            CreateCampfire();
+            CreateCampStockpile();
+            CreateCemetery();
             BuildCamp();
             SpawnDogs();
             ScatterTrees();
@@ -95,9 +102,11 @@ namespace Reclaim.Settlement
             CreateHorizon();
             CreateWorkUi();
             CreateObjectives();
+            CreateImmigration();
 
             if (_buildings != null)
             {
+                _buildings.OnBuildingPlaced += HandleBuildingPlaced;
                 _buildings.OnBuildingCompleted += HandleBuildingCompleted;
             }
 
@@ -108,12 +117,19 @@ namespace Reclaim.Settlement
         {
             if (_buildings != null)
             {
+                _buildings.OnBuildingPlaced -= HandleBuildingPlaced;
                 _buildings.OnBuildingCompleted -= HandleBuildingCompleted;
             }
 
             if (_families != null)
             {
                 _families.OnFamilyRemoved -= HandleFamilyRemoved;
+            }
+
+            if (_research != null)
+            {
+                _research.OnResearchCompleted -= HandleResearchCompleted;
+                BuildingUnlocks.IsResearchCompleted = null;
             }
         }
 
@@ -125,7 +141,34 @@ namespace Reclaim.Settlement
             }
 
             _nextSync = UnityEngine.Time.time + SyncIntervalSeconds;
+            RehouseFamiliesWhoLostTheirHouse();
             SyncCitizensWithFamilies();
+        }
+
+        private void CreateContext()
+        {
+            _roster = new CitizenRoster();
+            GridManager grid = FindAnyObjectByType<GridManager>();
+            _context = new SettlementContext
+            {
+                Settings = _settings,
+                AI = _ai,
+                Clock = _simulation.Clock,
+                Climate = _simulation.Climate,
+                Stock = _simulation.Resources,
+                Families = _families,
+                Forestry = FindAnyObjectByType<TreeForestrySystem>(),
+                Grid = grid,
+                Pathfinder = grid != null
+                    ? new GridPathfinder(grid) { RoadCostMultiplier = _ai.RoadPathCostMultiplier, MaxSearchNodes = _ai.MaxPathSearchNodes }
+                    : null,
+                Roster = _roster,
+                Places = new SettlementPlaces(),
+                Housing = new HousingRegistry()
+            };
+            _work = new WorkSystem(_context, _roster);
+            _context.Work = _work;
+            _context.CampCenter = ResolveCampCenter();
         }
 
         /// <summary>Corte automático e moradores aleatórios do começo do projeto dão lugar aos moradores com ofício.</summary>
@@ -161,6 +204,91 @@ namespace Reclaim.Settlement
             return WorldGround.Snap(center);
         }
 
+        private void CreateDirector()
+        {
+            GameObject host = new GameObject("IA dos moradores");
+            host.transform.SetParent(transform, false);
+            _director = host.AddComponent<CitizenDirector>();
+            _director.Initialize(_context);
+        }
+
+        /// <summary>Árvore de conhecimento da partida. Também passa a decidir quais construções a pesquisa libera.</summary>
+        private void CreateResearch()
+        {
+            GameObject host = new GameObject("Pesquisa");
+            host.transform.SetParent(transform, false);
+            _research = host.AddComponent<ResearchSystem>();
+            _context.ResearchCatalog = ResearchCatalog.LoadOrEmpty();
+            _research.Initialize(_context.ResearchCatalog);
+            _research.OnResearchCompleted += HandleResearchCompleted;
+            _context.Research = _research;
+            BuildingUnlocks.IsResearchCompleted = _research.IsCompleted;
+        }
+
+        private static void HandleResearchCompleted(ResearchData research)
+        {
+            SettlementNotices.Post(SettlementNoticeKind.Good, "Pesquisa concluída", research.DisplayName);
+        }
+
+        /// <summary>Pilha de suprimentos do acampamento: de onde sai o material das obras até existir um armazém.</summary>
+        private void CreateCampStockpile()
+        {
+            Vector3 direction = new Vector3(-1f, 0f, -1f).normalized;
+            Vector3 position = WorldGround.Snap(_context.CampCenter + direction * StockpileDistance);
+            GameObject pile = PlaceholderFactory.CreateSupplyPile();
+            pile.name = "Pilha de suprimentos";
+            pile.transform.SetParent(transform, false);
+            pile.transform.SetPositionAndRotation(position, Quaternion.LookRotation(-direction));
+            ReserveCellsAround(position, CampfireFootprintRadius, pile);
+            _context.Places.CampStockpile = WorldGround.Snap(position - direction * 2f);
+        }
+
+        private void CreateImmigration()
+        {
+            GameObject host = new GameObject("Imigração");
+            host.transform.SetParent(transform, false);
+            host.AddComponent<ImmigrationSystem>().Initialize(_context, _simulation.Morale);
+        }
+
+        private void CreateCampfire()
+        {
+            GameObject fire = _settings.CampfirePrefab != null ? Instantiate(_settings.CampfirePrefab) : PlaceholderFactory.CreateCampfire();
+            fire.name = "Fogueira";
+            fire.transform.SetParent(transform, false);
+            fire.transform.SetPositionAndRotation(_context.CampCenter, Quaternion.identity);
+
+            _context.Places.SetCampfire(new GatheringPoint("Fogueira", _context.CampCenter, _settings.CampfireSeatRadius, true, true, true));
+            ReserveCellsAround(_context.CampCenter, CampfireFootprintRadius, fire);
+        }
+
+        /// <summary>Marca as células como ocupadas para o jogador não construir em cima (fogueira, por exemplo).</summary>
+        private void ReserveCellsAround(Vector3 center, float radius, GameObject occupant)
+        {
+            GridManager grid = _context.Grid;
+            if (grid == null || !grid.TryWorldToGrid(center, out GridCoordinate origin))
+            {
+                return;
+            }
+
+            int cells = Mathf.Max(0, Mathf.CeilToInt(radius / grid.CellSize) - 1);
+            for (int x = -cells; x <= cells; x++)
+            {
+                for (int y = -cells; y <= cells; y++)
+                {
+                    GridCoordinate cell = new GridCoordinate(origin.X + x, origin.Y + y);
+                    if (grid.IsCellBuildable(cell))
+                    {
+                        grid.SetOccupancy(cell, OccupancyType.Building, occupant);
+                    }
+                }
+            }
+        }
+
+        private void CreateCemetery()
+        {
+            _context.Places.Cemetery = new Cemetery(transform, _context.CampCenter, _settings.CemeteryDistance, _settings.GravePrefab, _context.Grid);
+        }
+
         // ---------- Acampamento e moradores ----------
 
         private void BuildCamp()
@@ -168,39 +296,43 @@ namespace Reclaim.Settlement
             IReadOnlyList<Family> families = _families.Families;
             for (int i = 0; i < families.Count; i++)
             {
-                families[i].SetHomeless(true);
-                PlaceTentFor(families[i], i, families.Count);
+                float angle = i / Mathf.Max(1f, families.Count) * Mathf.PI * 2f;
+                PlaceTentFor(families[i], angle, _settings.CampRadius);
             }
 
             SyncCitizensWithFamilies();
+            _campBuilt = true;
         }
 
-        private void PlaceTentFor(Family family, int index, int total)
+        /// <summary>Barraca da família, virada para o centro. A porta de casa fica entre a barraca e a fogueira.</summary>
+        private void PlaceTentFor(Family family, float angle, float radius)
         {
-            bool inCircle = index < total && _tentsPlaced < total;
-            float angle = (index / Mathf.Max(1f, total)) * Mathf.PI * 2f;
-            float radius = inCircle ? _settings.CampRadius : _settings.CampRadius * 1.6f;
-            if (!inCircle)
-            {
-                angle = Random.Range(0f, Mathf.PI * 2f);
-            }
-
             Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
             Vector3 position = WorldGround.Snap(_context.CampCenter + offset);
-            Vector3 toCenter = (_context.CampCenter - position).normalized;
-            Quaternion rotation = Quaternion.LookRotation(new Vector3(toCenter.x, 0f, toCenter.z));
+            Vector3 toCenter = _context.CampCenter - position;
+            toCenter.y = 0f;
+            toCenter = toCenter.sqrMagnitude > 0.001f ? toCenter.normalized : Vector3.forward;
 
             GameObject tent = _settings.TentPrefab != null ? Instantiate(_settings.TentPrefab) : PlaceholderFactory.CreateTent();
-            tent.name = $"Barraca_{family.FamilyName}";
+            tent.name = $"Barraca_{_director.SurnameFor(family)}";
             tent.transform.SetParent(_tentsRoot, false);
-            tent.transform.SetPositionAndRotation(position, rotation);
-            _tentsPlaced++;
+            tent.transform.SetPositionAndRotation(position, Quaternion.LookRotation(toCenter));
 
-            _homes[family] = new FamilyHome
+            if (!_homes.TryGetValue(family, out FamilyHome home))
             {
-                Position = WorldGround.Snap(position + toCenter * 3f),
-                Tent = tent
-            };
+                home = new FamilyHome();
+                _homes[family] = home;
+            }
+
+            home.Position = WorldGround.Snap(position + toCenter * HomeOffsetFromTent);
+            home.Tent = tent;
+            home.House = null;
+            family.SetHomeless(true);
+        }
+
+        private void PlaceTentOnOuterRing(Family family)
+        {
+            PlaceTentFor(family, Random.Range(0f, Mathf.PI * 2f), _settings.CampRadius * OuterTentRingFactor);
         }
 
         private void SyncCitizensWithFamilies()
@@ -209,54 +341,106 @@ namespace Reclaim.Settlement
             for (int i = 0; i < families.Count; i++)
             {
                 Family family = families[i];
-                if (!_homes.ContainsKey(family))
+                bool isNewFamily = !_homes.ContainsKey(family);
+                bool arriving = isNewFamily && _campBuilt;
+                if (isNewFamily)
                 {
-                    family.SetHomeless(true);
-                    PlaceTentFor(family, i, families.Count);
+                    SettleNewFamily(family, arriving);
                 }
 
-                int desired = family.MembersCount;
-                while (_roster.CountOf(family) < desired)
-                {
-                    SpawnCitizen(family);
-                }
-
-                while (_roster.CountOf(family) > desired)
-                {
-                    DestroyCitizen(_roster.RemoveOne(family));
-                }
+                SyncMembers(family, arriving);
             }
         }
 
-        private void SpawnCitizen(Family family)
+        /// <summary>
+        /// Família nova durante a partida (migrantes) vai direto para uma casa com vaga, que é o que a
+        /// atraiu. Sem vaga, ou no começo da partida, fica numa barraca.
+        /// </summary>
+        private void SettleNewFamily(Family family, bool arriving)
+        {
+            if (arriving && _context.Housing.TryFindFreeHouse(out Building house))
+            {
+                _homes[family] = new FamilyHome();
+                MoveFamilyIntoHouse(family, house, false);
+                _director.HandleArrival(family, house);
+                return;
+            }
+
+            PlaceTentOnOuterRing(family);
+            if (arriving)
+            {
+                _director.HandleArrival(family, null);
+            }
+        }
+
+        /// <summary>Iguala os moradores visíveis aos membros da família: cria os que nasceram ou chegaram e enterra os que morreram.</summary>
+        private void SyncMembers(Family family, bool arriving)
+        {
+            bool alreadyPopulated = _populated.Contains(family);
+            Vector3 entryPoint = arriving ? MapEdgePoint() : Vector3.zero;
+
+            while (_roster.CountOf(family) < family.MembersCount)
+            {
+                Citizen citizen = SpawnCitizen(family, arriving, entryPoint);
+                if (alreadyPopulated && !arriving)
+                {
+                    _director.HandleBirth(citizen);
+                }
+            }
+
+            _populated.Add(family);
+
+            while (_roster.CountOf(family) > family.MembersCount)
+            {
+                Citizen dead = _roster.RemoveRandom(family);
+                _director.HandleDeath(dead);
+                DestroyCitizen(dead);
+            }
+        }
+
+        private Citizen SpawnCitizen(Family family, bool arriving, Vector3 entryPoint)
         {
             FamilyHome home = _homes[family];
+            CitizenKind kind = NextKindFor(family);
+
+            Vector3 origin = arriving ? entryPoint : home.Position;
+            Vector2 jitter = Random.insideUnitCircle * 2.5f;
+            Vector3 position = WorldGround.Snap(origin + new Vector3(jitter.x, 0f, jitter.y));
+
+            string firstName = CitizenNames.PickFirstName(_ai, kind);
+            string surname = _director.SurnameFor(family);
+
+            GameObject root = new GameObject($"{firstName} {surname}");
+            root.transform.SetParent(_peopleRoot, false);
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+
+            GameObject model = InstantiatePerson(kind);
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+
+            Citizen citizen = root.AddComponent<Citizen>();
+            citizen.Initialize(_context, family, kind, home, firstName, surname);
+            citizen.IsArriving = arriving;
+            _roster.Add(family, citizen);
+            return citizen;
+        }
+
+        /// <summary>Primeiro um adulto, depois o par (homem e mulher), depois crianças.</summary>
+        private CitizenKind NextKindFor(Family family)
+        {
             int adults = _roster.CountAdultsOf(family);
-            CitizenKind kind;
             if (adults == 0)
             {
-                kind = family.MembersCount == 1 && Random.value < 0.5f ? CitizenKind.Woman : CitizenKind.Man;
+                return family.MembersCount == 1 && Random.value < 0.5f ? CitizenKind.Woman : CitizenKind.Man;
             }
-            else if (adults == 1)
+
+            if (adults == 1)
             {
-                kind = ExistingAdultKind(family) == CitizenKind.Man ? CitizenKind.Woman : CitizenKind.Man;
-            }
-            else
-            {
-                kind = CitizenKind.Child;
+                return ExistingAdultKind(family) == CitizenKind.Man ? CitizenKind.Woman : CitizenKind.Man;
             }
 
-            Vector2 jitter = Random.insideUnitCircle * 2.5f;
-            Vector3 position = WorldGround.Snap(home.Position + new Vector3(jitter.x, 0f, jitter.y));
-
-            GameObject body = InstantiatePerson(kind);
-            body.name = $"{kind}_{family.FamilyName}";
-            body.transform.SetParent(_peopleRoot, false);
-            body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-
-            Citizen citizen = body.AddComponent<Citizen>();
-            citizen.Initialize(_context, family, kind, home);
-            _roster.Add(family, citizen);
+            return CitizenKind.Child;
         }
 
         private CitizenKind ExistingAdultKind(Family family)
@@ -289,11 +473,47 @@ namespace Reclaim.Settlement
             }
         }
 
+        /// <summary>Ponto na borda da área jogável, numa direção aleatória a partir do acampamento.</summary>
+        private Vector3 MapEdgePoint()
+        {
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            Vector3 point = _context.CampCenter + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * _ai.ArrivalDistance;
+            if (WorldGround.TryGetTerrainRect(out Rect rect))
+            {
+                point.x = Mathf.Clamp(point.x, rect.xMin + MapEdgeMargin, rect.xMax - MapEdgeMargin);
+                point.z = Mathf.Clamp(point.z, rect.yMin + MapEdgeMargin, rect.yMax - MapEdgeMargin);
+            }
+
+            return WorldGround.Snap(point);
+        }
+
+        /// <summary>
+        /// Família sumiu da simulação. Sem membros, morreu: enterro. Com membros, foi embora (evento):
+        /// os moradores caminham até a borda do mapa e somem.
+        /// </summary>
         private void HandleFamilyRemoved(Family family)
         {
-            foreach (Citizen citizen in _roster.RemoveFamily(family))
+            List<Citizen> members = _roster.RemoveFamily(family);
+            if (family.IsAlive)
             {
-                DestroyCitizen(citizen);
+                Vector3 exit = MapEdgePoint();
+                foreach (Citizen citizen in members)
+                {
+                    if (citizen != null)
+                    {
+                        citizen.StartLeaving(exit);
+                    }
+                }
+
+                _director.HandleFamilyLeft(family);
+            }
+            else
+            {
+                _director.HandleFamilyExtinct(family, members);
+                foreach (Citizen citizen in members)
+                {
+                    DestroyCitizen(citizen);
+                }
             }
 
             if (_homes.TryGetValue(family, out FamilyHome home))
@@ -303,8 +523,11 @@ namespace Reclaim.Settlement
                     Destroy(home.Tent);
                 }
 
+                _context.Housing.MoveOut(family);
                 _homes.Remove(family);
             }
+
+            _populated.Remove(family);
         }
 
         private void SpawnDogs()
@@ -326,10 +549,45 @@ namespace Reclaim.Settlement
             }
         }
 
-        // ---------- Casas e locais de trabalho ----------
+        // ---------- Obras, casas e locais de trabalho ----------
+
+        /// <summary>Obra nova: passa a depender de construtores e abre o canteiro.</summary>
+        private void HandleBuildingPlaced(Building building)
+        {
+            if (!_settings.ConstructionNeedsWorkers || building.IsConstructionComplete)
+            {
+                return;
+            }
+
+            int cells = Mathf.Max(1, building.OccupiedCells.Count);
+            int maxBuilders = Mathf.Max(_ai.MinBuildersPerSite, Mathf.CeilToInt(cells * _ai.BuildersPerCell));
+            building.RequireLabor(maxBuilders);
+            _work.RegisterSite(building, maxBuilders);
+
+            ConstructionSite site = _work.FindSite(building);
+            if (site != null && _settings.BuildersCarryMaterials)
+            {
+                site.RequireMaterials(TotalCost(building.Data));
+            }
+        }
+
+        private static int TotalCost(BuildingData data)
+        {
+            int total = 0;
+            for (int i = 0; i < data.Costs.Count; i++)
+            {
+                total += Mathf.RoundToInt(data.Costs[i].Amount);
+            }
+
+            return total;
+        }
 
         private void HandleBuildingCompleted(Building building)
         {
+            _work.UnregisterSite(building);
+            float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
+            _context.Places.RegisterBuilding(building, BuildingEntry.PointFor(building, cell));
+
             if (building.Data.JobSlots.Count > 0)
             {
                 building.gameObject.AddComponent<Workplace>().Initialize(building, _work, _context);
@@ -337,30 +595,74 @@ namespace Reclaim.Settlement
 
             if (building.Data.CountsAsHouse)
             {
-                MoveFamilyIntoHouse(building);
+                _context.Housing.RegisterHouse(building);
+                MoveFamiliesIntoHouse(building);
             }
         }
 
-        private void MoveFamilyIntoHouse(Building house)
+        /// <summary>Famílias sem casa (em barraca) se mudam até lotar a casa (Family Capacity do BuildingData).</summary>
+        private void MoveFamiliesIntoHouse(Building house)
         {
+            List<Family> homeless = new List<Family>();
             foreach (KeyValuePair<Family, FamilyHome> pair in _homes)
             {
-                if (pair.Value.IsHouse)
+                if (!pair.Value.IsHouse)
                 {
-                    continue;
+                    homeless.Add(pair.Key);
                 }
+            }
 
-                float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
-                pair.Value.House = house;
-                pair.Value.Position = BuildingEntry.PointFor(house, cell);
-                if (pair.Value.Tent != null)
+            for (int i = 0; i < homeless.Count && _context.Housing.FreeSlotsIn(house) > 0; i++)
+            {
+                MoveFamilyIntoHouse(homeless[i], house, true);
+            }
+        }
+
+        private void MoveFamilyIntoHouse(Family family, Building house, bool announce)
+        {
+            FamilyHome home = _homes[family];
+            if (home.Tent != null)
+            {
+                Destroy(home.Tent);
+                home.Tent = null;
+            }
+
+            float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
+            home.House = house;
+            home.Position = BuildingEntry.PointFor(house, cell);
+            family.SetHomeless(false);
+            _context.Housing.MoveIn(family, house);
+            if (announce)
+            {
+                _director.HandleMoveIn(family, house);
+            }
+
+            RethinkFamily(family);
+        }
+
+        /// <summary>Casa desfeita (Z) depois da mudança: as famílias voltam para barracas.</summary>
+        private void RehouseFamiliesWhoLostTheirHouse()
+        {
+            List<Family> evicted = _context.Housing.PruneDestroyedHouses();
+            for (int i = 0; i < evicted.Count; i++)
+            {
+                if (_homes.ContainsKey(evicted[i]))
                 {
-                    Destroy(pair.Value.Tent);
-                    pair.Value.Tent = null;
+                    PlaceTentOnOuterRing(evicted[i]);
+                    RethinkFamily(evicted[i]);
                 }
+            }
+        }
 
-                pair.Key.SetHomeless(false);
-                return;
+        private void RethinkFamily(Family family)
+        {
+            IReadOnlyList<Citizen> members = _roster.OfFamily(family);
+            for (int i = 0; i < members.Count; i++)
+            {
+                if (members[i] != null)
+                {
+                    members[i].Rethink();
+                }
             }
         }
 
@@ -506,17 +808,27 @@ namespace Reclaim.Settlement
 
         private void CreateWorkUi()
         {
-            GameObject host = new GameObject("PainelDeTrabalho");
+            InputHandler input = FindAnyObjectByType<InputHandler>();
+            ToolModeController tools = FindAnyObjectByType<ToolModeController>();
+
+            GameObject host = new GameObject("PainelDaConstrucao");
             host.transform.SetParent(transform, false);
-            host.AddComponent<WorkAssignmentPanel>().Initialize(
-                _context, _work, FindAnyObjectByType<InputHandler>(), FindAnyObjectByType<ToolModeController>());
+            host.AddComponent<BuildingInfoPanel>().Initialize(_context, _director, _buildings, input, tools);
+
+            GameObject research = new GameObject("PainelDePesquisa");
+            research.transform.SetParent(transform, false);
+            research.AddComponent<ResearchPanel>().Initialize(_context);
+
+            GameObject inspector = new GameObject("PainelDoMorador");
+            inspector.transform.SetParent(transform, false);
+            inspector.AddComponent<CitizenInspectorPanel>().Initialize(_context, _director, input, tools);
         }
 
         private void CreateObjectives()
         {
             GameObject host = new GameObject("Pendencias");
             host.transform.SetParent(transform, false);
-            host.AddComponent<StartingObjectives>().Initialize(_settings, _buildings, _roster, _families.FamilyCount);
+            host.AddComponent<StartingObjectives>().Initialize(_settings, _buildings, _roster, _families);
         }
     }
 }

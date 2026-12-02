@@ -3,6 +3,7 @@ using Reclaim.Construction;
 using Reclaim.Economy;
 using Reclaim.Events;
 using Reclaim.Gameplay;
+using Reclaim.Settlement;
 using Reclaim.Simulation;
 using UnityEngine;
 
@@ -57,11 +58,13 @@ namespace Reclaim.UI.Hud
             simulation.Families.OnPopulationChanged += HandlePopulationChanged;
             simulation.Events.OnEventResolved += HandleEventResolved;
             simulation.OnGameOver += HandleGameOver;
+            SettlementNotices.Posted += HandleSettlementNotice;
 
             if (buildingSystem != null)
             {
                 buildingSystem.OnSelectedBuildingChanged += HandleSelectedBuildingChanged;
                 buildingSystem.OnPlacementRejectedForCost += HandlePlacementRejected;
+                buildingSystem.OnSelectionLocked += HandleSelectionLocked;
                 buildingSystem.OnBuildingCompleted += HandleBuildingCompleted;
             }
 
@@ -77,11 +80,13 @@ namespace Reclaim.UI.Hud
             simulation.Families.OnPopulationChanged -= HandlePopulationChanged;
             simulation.Events.OnEventResolved -= HandleEventResolved;
             simulation.OnGameOver -= HandleGameOver;
+            SettlementNotices.Posted -= HandleSettlementNotice;
 
             if (buildingSystem != null)
             {
                 buildingSystem.OnSelectedBuildingChanged -= HandleSelectedBuildingChanged;
                 buildingSystem.OnPlacementRejectedForCost -= HandlePlacementRejected;
+                buildingSystem.OnSelectionLocked -= HandleSelectionLocked;
                 buildingSystem.OnBuildingCompleted -= HandleBuildingCompleted;
             }
 
@@ -120,6 +125,11 @@ namespace Reclaim.UI.Hud
             toast.Show("Faltam recursos para " + data.DisplayName);
         }
 
+        private void HandleSelectionLocked(BuildingData data, string reason)
+        {
+            toast.Show(data.DisplayName + HudFormat.Separator + reason);
+        }
+
         private void HandleBuildingCompleted(Building building)
         {
             if (building.Data != null)
@@ -136,9 +146,27 @@ namespace Reclaim.UI.Hud
             }
         }
 
+        /// <summary>Avisos dos moradores (morte com nome, nascimento, chegada, greve).</summary>
+        private void HandleSettlementNotice(SettlementNoticeKind kind, string title, string message)
+        {
+            notifications.Post(SeverityFor(kind), title, message);
+        }
+
+        private static NotificationSeverity SeverityFor(SettlementNoticeKind kind)
+        {
+            switch (kind)
+            {
+                case SettlementNoticeKind.Critical: return NotificationSeverity.Critical;
+                case SettlementNoticeKind.Warning: return NotificationSeverity.Alert;
+                case SettlementNoticeKind.Good: return NotificationSeverity.Success;
+                default: return NotificationSeverity.Radio;
+            }
+        }
+
         private void HandlePopulationChanged(int population)
         {
-            if (_lastPopulation >= 0 && population < _lastPopulation)
+            // Com moradores visíveis, cada morte já vem com nome pelo SettlementNotices.
+            if (_lastPopulation >= 0 && population < _lastPopulation && !SettlementNotices.ReportsDeaths)
             {
                 int lost = _lastPopulation - population;
                 notifications.Post(NotificationSeverity.Critical, "População",

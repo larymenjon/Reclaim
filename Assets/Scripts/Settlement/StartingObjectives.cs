@@ -1,5 +1,6 @@
 using System.Text;
 using Reclaim.Construction;
+using Reclaim.Population;
 using Reclaim.Work;
 using TMPro;
 using UnityEngine;
@@ -8,7 +9,7 @@ using UnityEngine.UI;
 namespace Reclaim.Settlement
 {
     /// <summary>
-    /// Pendências do começo: erguer uma casa por família, o armazém e a oficina, e designar
+    /// Pendências do começo: dar casa a todas as famílias, erguer o armazém e a oficina e designar
     /// lenhador e catador. Só mostra o que falta; não trava nem libera nada na simulação.
     /// </summary>
     public class StartingObjectives : MonoBehaviour
@@ -19,7 +20,7 @@ namespace Reclaim.Settlement
         private SettlementSettings _settings;
         private BuildingSystem _buildings;
         private CitizenRoster _roster;
-        private int _housesNeeded;
+        private FamilyManager _families;
         private int _storageBuilt;
         private int _industryBuilt;
         private TMP_Text _text;
@@ -29,12 +30,12 @@ namespace Reclaim.Settlement
 
         public bool IsComplete { get; private set; }
 
-        public void Initialize(SettlementSettings settings, BuildingSystem buildings, CitizenRoster roster, int housesNeeded)
+        public void Initialize(SettlementSettings settings, BuildingSystem buildings, CitizenRoster roster, FamilyManager families)
         {
             _settings = settings;
             _buildings = buildings;
             _roster = roster;
-            _housesNeeded = housesNeeded;
+            _families = families;
 
             BuildUi();
             if (_buildings != null)
@@ -84,13 +85,14 @@ namespace Reclaim.Settlement
 
         private void Refresh()
         {
-            int houses = _buildings != null ? _buildings.CompletedHouses : 0;
+            int familiesTotal = _families != null ? _families.FamilyCount : 0;
+            int housed = _families != null ? familiesTotal - _families.HomelessFamilies : 0;
             bool needStorage = _settings.StorageBuilding != null;
             bool needIndustry = _settings.IndustryBuilding != null;
             int lumberjacks = CountJob(JobType.Lumberjack);
             int scavengers = CountJob(JobType.Scavenger);
 
-            bool done = houses >= _housesNeeded
+            bool done = housed >= familiesTotal
                 && (!needStorage || _storageBuilt >= 1)
                 && (!needIndustry || _industryBuilt >= 1)
                 && lumberjacks >= 1 && scavengers >= 1;
@@ -106,12 +108,12 @@ namespace Reclaim.Settlement
             }
             else
             {
-                Line(text, $"Casas {Mathf.Min(houses, _housesNeeded)}/{_housesNeeded}", houses >= _housesNeeded);
+                Line(text, $"Famílias com casa {housed}/{familiesTotal}", housed >= familiesTotal);
                 if (needStorage) Line(text, $"Armazém {Mathf.Min(_storageBuilt, 1)}/1", _storageBuilt >= 1);
                 if (needIndustry) Line(text, $"Oficina {Mathf.Min(_industryBuilt, 1)}/1", _industryBuilt >= 1);
                 Line(text, $"Lenhador designado {Mathf.Min(lumberjacks, 1)}/1", lumberjacks >= 1);
                 Line(text, $"Catador designado {Mathf.Min(scavengers, 1)}/1", scavengers >= 1);
-                text.Append("<size=70%><color=#B8B4A6>Sem ferramenta ativa, clique na Oficina pronta para designar trabalhadores.</color></size>");
+                text.Append("<size=70%><color=#B8B4A6>Sem ferramenta ativa, clique na Oficina pronta para designar trabalhadores, ou num morador para ver o que ele está fazendo.</color></size>");
             }
 
             IsComplete = done;

@@ -48,20 +48,15 @@ namespace Reclaim.Settlement
             _all.Add(citizen);
         }
 
-        /// <summary>Remove um morador da família. Crianças saem primeiro.</summary>
-        public Citizen RemoveOne(Family family)
+        /// <summary>Remove um morador sorteado da família (morte). Devolve quem saiu, ou nulo.</summary>
+        public Citizen RemoveRandom(Family family)
         {
             if (!_byFamily.TryGetValue(family, out List<Citizen> members) || members.Count == 0)
             {
                 return null;
             }
 
-            int index = members.FindLastIndex(c => !c.IsAdult);
-            if (index < 0)
-            {
-                index = members.Count - 1;
-            }
-
+            int index = Random.Range(0, members.Count);
             Citizen removed = members[index];
             members.RemoveAt(index);
             _all.Remove(removed);
@@ -92,6 +87,56 @@ namespace Reclaim.Settlement
                 if (_all[i] != null && _all[i].IsAdult && _all[i].Job == Work.JobType.None)
                 {
                     free++;
+                }
+            }
+
+            return free;
+        }
+
+        /// <summary>
+        /// Escolhe quem vai trabalhar num local: primeiro alguém de uma família que já trabalha lá,
+        /// depois da família com mais adultos livres, e no empate o mais perto. Assim cada "+" no
+        /// painel tende a trazer a família inteira para o mesmo posto.
+        /// </summary>
+        public Citizen FindFreeAdultForWork(Vector3 point, Work.Workplace workplace)
+        {
+            Citizen best = null;
+            float bestScore = float.MinValue;
+            for (int i = 0; i < _all.Count; i++)
+            {
+                Citizen candidate = _all[i];
+                if (candidate == null || !candidate.IsAdult || candidate.Job != Work.JobType.None || candidate.IsLeaving)
+                {
+                    continue;
+                }
+
+                float score = FreeAdultsOf(candidate.Family) * 100f - (candidate.transform.position - point).magnitude;
+                if (workplace != null && workplace.EmploysFamily(candidate.Family))
+                {
+                    score += 10000f;
+                }
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = candidate;
+                }
+            }
+
+            return best;
+        }
+
+        public int FreeAdultsOf(Family family)
+        {
+            int free = 0;
+            if (_byFamily.TryGetValue(family, out List<Citizen> members))
+            {
+                for (int i = 0; i < members.Count; i++)
+                {
+                    if (members[i] != null && members[i].IsAdult && members[i].Job == Work.JobType.None)
+                    {
+                        free++;
+                    }
                 }
             }
 

@@ -11,7 +11,10 @@ namespace Reclaim.Work
         None = 0,
         Lumberjack = 1,
         Scavenger = 2,
-        Planter = 3
+        Planter = 3,
+        Builder = 4,
+        Scientist = 5,
+        Student = 6
     }
 
     /// <summary>Quantos trabalhadores de um ofício cabem em uma construção.</summary>
@@ -31,7 +34,25 @@ namespace Reclaim.Work
                 case JobType.Lumberjack: return "Lenhador";
                 case JobType.Scavenger: return "Catador de sucata";
                 case JobType.Planter: return "Plantador";
+                case JobType.Builder: return "Construtor";
+                case JobType.Scientist: return "Cientista";
+                case JobType.Student: return "Estudante";
                 default: return "Sem ofício";
+            }
+        }
+
+        /// <summary>Uma linha explicando o ofício, usada no painel da construção.</summary>
+        public static string Description(JobType job)
+        {
+            switch (job)
+            {
+                case JobType.Lumberjack: return "Derruba a árvore mais próxima e traz a madeira para cá.";
+                case JobType.Scavenger: return "Recolhe sucata e escombros pelo mapa e traz para cá.";
+                case JobType.Planter: return "Planta mudas nos tocos para a floresta voltar.";
+                case JobType.Builder: return "Busca material no armazém e trabalha nas obras abertas.";
+                case JobType.Scientist: return "Pesquisa a tecnologia escolhida. Formado rende mais que leigo.";
+                case JobType.Student: return "Estuda até se formar. Formados viram cientistas melhores.";
+                default: return "";
             }
         }
     }

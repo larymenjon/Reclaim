@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Reclaim.Economy;
+using Reclaim.Research;
 using Reclaim.Work;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -15,6 +16,8 @@ namespace Reclaim.Construction
         [SerializeField] private string displayName = "Nova construção";
         [SerializeField, TextArea(2, 5)] private string description = "";
         [SerializeField] private Sprite icon;
+        [Tooltip("Aba da doca de construção.")]
+        [SerializeField] private BuildingCategory category = BuildingCategory.Production;
 
         [Header("Posicionamento")]
         [SerializeField] private GameObject prefab;
@@ -28,6 +31,8 @@ namespace Reclaim.Construction
         [SerializeField, Range(0.5f, 1f)] private float footprintFill = 0.9f;
         [Tooltip("Conta no total de casas exibido na HUD quando a obra termina.")]
         [SerializeField] private bool countsAsHouse;
+        [Tooltip("Quantas famílias moram nesta casa. Só vale com Counts As House ligado.")]
+        [SerializeField, Min(1)] private int familyCapacity = 1;
 
         [Header("Custo")]
         [FormerlySerializedAs("cost")]
@@ -38,6 +43,20 @@ namespace Reclaim.Construction
         [Header("Trabalho")]
         [Tooltip("Ofícios que o jogador pode designar quando a obra termina. Vazio = não é local de trabalho.")]
         [SerializeField] private List<JobSlot> jobSlots = new List<JobSlot>();
+
+        [Header("Requisitos (o cartão fica bloqueado até cumprir)")]
+        [Tooltip("Construções que precisam ter pelo menos uma pronta.")]
+        [SerializeField] private List<BuildingData> requiredBuildings = new List<BuildingData>();
+        [SerializeField, Min(0)] private int minCompletedHouses;
+        [SerializeField] private List<ResearchData> requiredResearch = new List<ResearchData>();
+
+        [Header("Moradores")]
+        [Tooltip("Aquece quem fica perto (fogueira, braseiro). Moradores com frio vêm até aqui.")]
+        [SerializeField] private bool providesWarmth;
+        [Tooltip("Ponto de encontro: moradores conversam, comem e protestam aqui.")]
+        [SerializeField] private bool isGatheringPlace;
+        [Tooltip("Armazém: guarda o estoque e é de onde os construtores retiram material para as obras.")]
+        [SerializeField] private bool isStorage;
 
         [Header("Estágios visuais da obra (opcionais)")]
         [SerializeField] private GameObject foundationStagePrefab;
@@ -50,6 +69,11 @@ namespace Reclaim.Construction
         public string DisplayName => displayName;
         public string Description => description;
         public Sprite Icon => icon;
+        public BuildingCategory Category => category;
+        public IReadOnlyList<BuildingData> RequiredBuildings => requiredBuildings;
+        public int MinCompletedHouses => minCompletedHouses;
+        public IReadOnlyList<ResearchData> RequiredResearch => requiredResearch;
+        public bool IsStorage => isStorage;
         public GameObject Prefab => prefab;
         public Vector2Int Size => size;
         public bool CanRotate => canRotate;
@@ -57,10 +81,13 @@ namespace Reclaim.Construction
         public bool FitToFootprint => fitToFootprint;
         public float FootprintFill => footprintFill;
         public bool CountsAsHouse => countsAsHouse;
+        public int FamilyCapacity => familyCapacity;
         public int WoodCost => woodCost;
         public int ScrapCost => scrapCost;
         public float ConstructionDurationSeconds => constructionDurationSeconds;
         public IReadOnlyList<JobSlot> JobSlots => jobSlots;
+        public bool ProvidesWarmth => providesWarmth;
+        public bool IsGatheringPlace => isGatheringPlace;
         public GameObject FoundationStagePrefab => foundationStagePrefab;
         public GameObject MidStagePrefab => midStagePrefab;
         public GameObject CompletedStagePrefab => completedStagePrefab;

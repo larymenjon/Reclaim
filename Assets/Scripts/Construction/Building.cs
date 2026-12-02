@@ -9,6 +9,9 @@ namespace Reclaim.Construction
     /// (fundação, meio, concluída) e troca o visual de cada estágio.
     /// O meio da obra chega na metade do tempo. Construções sem modelos de estágio
     /// crescem em altura junto com o progresso.
+    /// Por padrão a obra avança sozinha com o tempo. Depois de RequireLabor(), só avança com o
+    /// trabalho entregue pelos construtores em AddLabor (um construtor com eficiência total
+    /// equivale ao tempo normal; dois constroem no dobro da velocidade).
     /// </summary>
     public class Building : MonoBehaviour
     {
@@ -30,9 +33,29 @@ namespace Reclaim.Construction
         public bool IsConstructionComplete => CurrentStage == ConstructionStage.Completed;
         public float ConstructionProgress01 { get; private set; } = 1f;
 
-        /// <summary>Segundos de jogo que faltam para concluir a obra.</summary>
-        public float ConstructionSecondsRemaining =>
-            Data == null ? 0f : Mathf.Max(0f, Data.ConstructionDurationSeconds * (1f - ConstructionProgress01));
+        /// <summary>Segundos de jogo que faltam para concluir a obra (no ritmo atual de construtores, se houver).</summary>
+        public float ConstructionSecondsRemaining
+        {
+            get
+            {
+                if (Data == null)
+                {
+                    return 0f;
+                }
+
+                float remaining = Mathf.Max(0f, Data.ConstructionDurationSeconds * (1f - ConstructionProgress01));
+                return RequiresLabor ? remaining / Mathf.Max(1, ActiveBuilders) : remaining;
+            }
+        }
+
+        /// <summary>A obra só avança com trabalho de construtores.</summary>
+        public bool RequiresLabor { get; private set; }
+
+        /// <summary>Construtores trabalhando agora na obra. Atualizado pelo canteiro.</summary>
+        public int ActiveBuilders { get; private set; }
+
+        /// <summary>Quantos construtores cabem nesta obra ao mesmo tempo.</summary>
+        public int MaxBuilders { get; private set; } = 1;
 
         /// <summary>Maior altura que o visual já teve, para posicionar a barra de progresso acima dele.</summary>
         public float VisualHeight { get; private set; }
@@ -43,6 +66,8 @@ namespace Reclaim.Construction
         private GameObject _activeStagePrefab;
         private float _cellSize = 1f;
         private bool _growsWithProgress;
+        private float _pendingLabor;
+        private float _progressCap01 = 1f;
 
         public event System.Action<Building> OnConstructionCompleted;
         public event System.Action<Building, float> OnConstructionProgressChanged;
@@ -78,6 +103,54 @@ namespace Reclaim.Construction
             BeginConstruction();
         }
 
+        /// <summary>A partir de agora a obra depende de construtores. Sem efeito em obra já concluída.</summary>
+        public void RequireLabor(int maxBuilders)
+        {
+            if (IsConstructionComplete)
+            {
+                return;
+            }
+
+            RequiresLabor = true;
+            MaxBuilders = Mathf.Max(1, maxBuilders);
+            OnConstructionProgressChanged?.Invoke(this, ConstructionProgress01);
+        }
+
+        /// <summary>
+        /// Até onde a obra pode chegar com o material já entregue no canteiro (0 a 1).
+        /// Sem material, os construtores não passam da fração entregue.
+        /// </summary>
+        public float ProgressCap01 => _progressCap01;
+
+        public void SetProgressCap(float cap01)
+        {
+            _progressCap01 = Mathf.Clamp01(cap01);
+        }
+
+        /// <summary>A obra está esperando material: o progresso já encostou no que foi entregue.</summary>
+        public bool IsWaitingForMaterials => RequiresLabor && !IsConstructionComplete && ConstructionProgress01 >= _progressCap01 - 0.001f;
+
+        /// <summary>Entrega segundos de obra. Chamado a cada quadro por quem está construindo.</summary>
+        public void AddLabor(float seconds)
+        {
+            if (RequiresLabor && !IsConstructionComplete && seconds > 0f)
+            {
+                _pendingLabor += seconds;
+            }
+        }
+
+        public void SetActiveBuilders(int count)
+        {
+            int clamped = Mathf.Max(0, count);
+            if (clamped == ActiveBuilders)
+            {
+                return;
+            }
+
+            ActiveBuilders = clamped;
+            OnConstructionProgressChanged?.Invoke(this, ConstructionProgress01);
+        }
+
         private void BeginConstruction()
         {
             if (Data == null)
@@ -107,7 +180,7 @@ namespace Reclaim.Construction
             float elapsed = 0f;
             while (elapsed < duration)
             {
-                elapsed += UnityEngine.Time.deltaTime;
+                elapsed = Mathf.Min(elapsed + ConsumeProgressThisFrame(), duration * _progressCap01);
                 ConstructionProgress01 = Mathf.Clamp01(elapsed / duration);
 
                 if (ConstructionProgress01 >= MidStageProgress && CurrentStage == ConstructionStage.Foundation)
@@ -121,8 +194,21 @@ namespace Reclaim.Construction
             }
 
             ConstructionProgress01 = 1f;
+            ActiveBuilders = 0;
             SetStage(ConstructionStage.Completed);
             OnConstructionProgressChanged?.Invoke(this, ConstructionProgress01);
+        }
+
+        private float ConsumeProgressThisFrame()
+        {
+            if (!RequiresLabor)
+            {
+                return UnityEngine.Time.deltaTime;
+            }
+
+            float labor = _pendingLabor;
+            _pendingLabor = 0f;
+            return labor;
         }
 
         private void SetStage(ConstructionStage stage)

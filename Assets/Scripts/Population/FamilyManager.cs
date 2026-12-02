@@ -32,6 +32,9 @@ namespace Reclaim.Population
         public int TotalPopulation { get; private set; }
         public int HomelessFamilies { get; private set; }
 
+        /// <summary>Preset do primeiro grupo inicial. Usado quando outro sistema precisa criar uma família comum.</summary>
+        public FamilyPresetData DefaultPreset => startingFamilies.Count > 0 ? startingFamilies[0].Preset : null;
+
         public event Action<Family> OnFamilyAdded;
         public event Action<Family> OnFamilyRemoved;
         public event Action<int> OnPopulationChanged;
