@@ -20,6 +20,7 @@ MonoBehaviour:
   size: {x: 2, y: 2}
   canRotate: 1
   countsAsHouse: 1
+  familyCapacity: 4
   woodCost: 40
   scrapCost: 25
   constructionDurationSeconds: 10

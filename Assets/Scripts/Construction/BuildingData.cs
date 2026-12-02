@@ -28,6 +28,8 @@ namespace Reclaim.Construction
         [SerializeField, Range(0.5f, 1f)] private float footprintFill = 0.9f;
         [Tooltip("Conta no total de casas exibido na HUD quando a obra termina.")]
         [SerializeField] private bool countsAsHouse;
+        [Tooltip("Quantas famílias moram nesta casa. Só vale com Counts As House ligado.")]
+        [SerializeField, Min(1)] private int familyCapacity = 1;
 
         [Header("Custo")]
         [FormerlySerializedAs("cost")]
@@ -38,6 +40,12 @@ namespace Reclaim.Construction
         [Header("Trabalho")]
         [Tooltip("Ofícios que o jogador pode designar quando a obra termina. Vazio = não é local de trabalho.")]
         [SerializeField] private List<JobSlot> jobSlots = new List<JobSlot>();
+
+        [Header("Moradores")]
+        [Tooltip("Aquece quem fica perto (fogueira, braseiro). Moradores com frio vêm até aqui.")]
+        [SerializeField] private bool providesWarmth;
+        [Tooltip("Ponto de encontro: moradores conversam, comem e protestam aqui.")]
+        [SerializeField] private bool isGatheringPlace;
 
         [Header("Estágios visuais da obra (opcionais)")]
         [SerializeField] private GameObject foundationStagePrefab;
@@ -57,10 +65,13 @@ namespace Reclaim.Construction
         public bool FitToFootprint => fitToFootprint;
         public float FootprintFill => footprintFill;
         public bool CountsAsHouse => countsAsHouse;
+        public int FamilyCapacity => familyCapacity;
         public int WoodCost => woodCost;
         public int ScrapCost => scrapCost;
         public float ConstructionDurationSeconds => constructionDurationSeconds;
         public IReadOnlyList<JobSlot> JobSlots => jobSlots;
+        public bool ProvidesWarmth => providesWarmth;
+        public bool IsGatheringPlace => isGatheringPlace;
         public GameObject FoundationStagePrefab => foundationStagePrefab;
         public GameObject MidStagePrefab => midStagePrefab;
         public GameObject CompletedStagePrefab => completedStagePrefab;

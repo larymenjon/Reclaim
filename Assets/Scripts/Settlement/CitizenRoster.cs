@@ -48,20 +48,15 @@ namespace Reclaim.Settlement
             _all.Add(citizen);
         }
 
-        /// <summary>Remove um morador da família. Crianças saem primeiro.</summary>
-        public Citizen RemoveOne(Family family)
+        /// <summary>Remove um morador sorteado da família (morte). Devolve quem saiu, ou nulo.</summary>
+        public Citizen RemoveRandom(Family family)
         {
             if (!_byFamily.TryGetValue(family, out List<Citizen> members) || members.Count == 0)
             {
                 return null;
             }
 
-            int index = members.FindLastIndex(c => !c.IsAdult);
-            if (index < 0)
-            {
-                index = members.Count - 1;
-            }
-
+            int index = Random.Range(0, members.Count);
             Citizen removed = members[index];
             members.RemoveAt(index);
             _all.Remove(removed);

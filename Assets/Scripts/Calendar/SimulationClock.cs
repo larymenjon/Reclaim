@@ -32,6 +32,8 @@ namespace Reclaim.Calendar
         public bool IsPaused => Speed == SimulationSpeed.Paused;
         public int TicksPerDay => ticksPerDay;
         public int DaysPerSeason => daysPerSeason;
+        /// <summary>Segundos de jogo (escalados pela velocidade) que uma hora do relógio dura.</summary>
+        public float SecondsPerGameHour => secondsPerTick * ticksPerDay / 24f;
         public CalendarDate CurrentDate => BuildDate(CurrentTick);
 
         /// <summary>Disparado a cada tick com o índice, a data e a fração de dia que passou.</summary>

@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using Reclaim.Economy;
 using Reclaim.Economy.Forestry;
 using Reclaim.Population;
+using Reclaim.Settlement.AI;
 using Reclaim.Work;
 using UnityEngine;
 
@@ -15,270 +17,463 @@ namespace Reclaim.Settlement
     }
 
     /// <summary>
-    /// Morador com autonomia. Adultos com ofício saem para o trabalho na hora certa, executam o
-    /// ciclo do ofício e voltam; sem ofício e as crianças circulam perto de casa; à noite todos dormem.
-    /// Só anda e executa. Quem decide o ofício é o jogador, pelo painel da construção.
+    /// Morador com autonomia. Guarda o estado individual (calor corporal, energia, luto, greve,
+    /// reservas de trabalho, carga) e executa a rotina escolhida pelo CitizenBrain.
+    /// O que cada comportamento faz fica nas classes de AI/*Behaviour. Quem decide o ofício é o
+    /// jogador, pelo painel da construção.
     /// </summary>
     public class Citizen : MonoBehaviour
     {
-        private const float ArriveDistance = 0.6f;
+        private const float WaypointReachDistance = 0.5f;
         private const float SteerLookAhead = 1.8f;
+        private const float TurnSpeed = 10f;
+        private const int MaxRepaths = 3;
         private static readonly float[] SteerAngles = { 0f, 40f, -40f, 80f, -80f, 120f, -120f };
 
-        private SettlementContext _context;
+        private readonly CitizenBrain _brain = new CitizenBrain();
+        private readonly CitizenTaskRunner _runner = new CitizenTaskRunner();
+        private readonly List<Vector3> _path = new List<Vector3>();
+
         private Renderer[] _renderers;
-        private float _speed;
-        private bool _inside;
+        private CitizenAnimator _animator;
+        private GameObject _carryVisual;
+        private GameObject _selectionRing;
+        private float _baseSpeed;
+        private float _nextThinkAt;
+        private float _currentSpeed;
+        private bool _wasFamilySick;
+        private int _carriedWood;
+        private int _carriedScrap;
 
-        private TreeResourceNode _reservedTree;
-        private ScrapPile _reservedPile;
-
+        public SettlementContext Context { get; private set; }
+        public CitizenAISettings AI => Context.AI;
         public Family Family { get; private set; }
         public CitizenKind Kind { get; private set; }
         public FamilyHome Home { get; private set; }
         public Workplace Workplace { get; private set; }
         public JobType Job { get; private set; }
+        public string FirstName { get; private set; }
+        public string Surname { get; private set; }
+        public string FullName => string.IsNullOrEmpty(Surname) ? FirstName : FirstName + " " + Surname;
 
         public bool IsAdult => Kind != CitizenKind.Child;
         public bool HasJob => Job != JobType.None && Workplace != null;
 
-        public void Initialize(SettlementContext context, Family family, CitizenKind kind, FamilyHome home)
+        // ---------- Estado individual ----------
+
+        public CitizenActivity Activity { get; set; } = CitizenActivity.Idle;
+        public CitizenBehaviour CurrentBehaviour => _brain.Current;
+
+        /// <summary>Calor corporal de 0 a 100. Cai no frio ao ar livre; sobe perto do fogo e em casa.</summary>
+        public float Warmth { get; private set; } = 85f;
+
+        /// <summary>Energia de 0 a 100. Cai trabalhando; sobe dormindo.</summary>
+        public float Energy { get; private set; } = 90f;
+
+        public bool IsInside { get; private set; }
+        public bool IsBedridden { get; private set; }
+        public bool IsOnStrike { get; set; }
+        public bool IsArriving { get; set; }
+        public bool IsLeaving { get; set; }
+        public Vector3 LeavePoint { get; set; }
+
+        /// <summary>Tarefa em andamento que só deve ser interrompida por algo urgente.</summary>
+        public bool IsProtected { get; set; }
+
+        public float MournUntil { get; set; } = -1f;
+        public float NextGraveVisitAt { get; set; }
+        public bool HasGraveToVisit { get; private set; }
+        public Vector3 GraveToVisit { get; private set; }
+        public int LastMealKey { get; set; } = -1;
+
+        public GatheringPoint Gathering { get; private set; }
+        public TreeResourceNode ReservedTree { get; set; }
+        public ScrapPile ReservedPile { get; set; }
+        public ConstructionSite ReservedSite { get; set; }
+
+        public int CarriedWood
         {
-            _context = context;
+            get => _carriedWood;
+            set { _carriedWood = Mathf.Max(0, value); RefreshCarryVisual(); }
+        }
+
+        public int CarriedScrap
+        {
+            get => _carriedScrap;
+            set { _carriedScrap = Mathf.Max(0, value); RefreshCarryVisual(); }
+        }
+
+        public bool IsMourning => UnityEngine.Time.time < MournUntil && HasGraveToVisit;
+        public bool IsExhausted => Energy < AI.ExhaustedBelow;
+        public bool IsCold => Warmth < AI.SeekWarmthBelow;
+        public float CurrentSpeed => _currentSpeed;
+        public Vector3 HomePoint => Home != null ? Home.Position : Context.CampCenter;
+
+        // ---------- Ciclo de vida ----------
+
+        public void Initialize(SettlementContext context, Family family, CitizenKind kind, FamilyHome home, string firstName, string surname)
+        {
+            Context = context;
             Family = family;
             Kind = kind;
             Home = home;
+            FirstName = firstName;
+            Surname = surname;
 
             float baseSpeed = kind == CitizenKind.Child ? context.Settings.ChildSpeed : context.Settings.AdultSpeed;
-            _speed = baseSpeed * Random.Range(0.9f, 1.1f);
+            _baseSpeed = baseSpeed * Random.Range(0.9f, 1.1f);
+            Warmth = Random.Range(70f, 95f);
+            Energy = Random.Range(70f, 100f);
+            _wasFamilySick = family.IsSick;
             _renderers = GetComponentsInChildren<Renderer>();
-            StartCoroutine(Life());
+            _animator = gameObject.AddComponent<CitizenAnimator>();
+            _animator.Initialize(context.AI, transform.childCount > 0 ? transform.GetChild(0) : null);
+
+            // Moradores não pensam todos no mesmo quadro.
+            _nextThinkAt = UnityEngine.Time.time + Random.Range(0f, 2f);
         }
 
-        public void SetHome(FamilyHome home)
+        private void Update()
         {
-            Home = home;
-        }
+            if (Context == null || Family == null)
+            {
+                return;
+            }
 
-        public void AssignJob(JobType job, Workplace workplace)
-        {
-            Job = job;
-            Workplace = workplace;
-        }
+            float now = UnityEngine.Time.time;
+            UpdateVitals(UnityEngine.Time.deltaTime);
+            UpdateSickness();
 
-        public void ClearJob()
-        {
-            Job = JobType.None;
-            Workplace = null;
+            if (now >= _nextThinkAt || !_runner.IsRunning)
+            {
+                _nextThinkAt = now + AI.DecisionIntervalSeconds * Random.Range(0.85f, 1.15f);
+                Think(now);
+            }
+
+            _runner.Tick(now);
+            _animator.SetMotion(_currentSpeed, CarriedWood > 0 || CarriedScrap > 0, IsGatheredActivity());
         }
 
         private void OnDestroy()
         {
+            _runner.Stop();
             ReleaseReservations();
+            LeaveGathering();
             if (Workplace != null)
             {
                 Workplace.NotifyWorkerLost(this);
             }
         }
 
-        // ---------- Rotina de vida ----------
+        // ---------- Decisão ----------
 
-        private IEnumerator Life()
+        private void Think(float now)
         {
-            yield return new WaitForSeconds(Random.Range(0f, 2f));
-
-            while (true)
+            CitizenBehaviour next = _brain.Evaluate(this, !_runner.IsRunning);
+            if (next == null)
             {
-                if (_context.IsSleepTime)
+                return;
+            }
+
+            _runner.Stop();
+            IsProtected = false;
+            _brain.SetCurrent(next);
+            _runner.Start(next.Run(this), now);
+        }
+
+        /// <summary>Força uma nova decisão no próximo quadro (ofício mudou, casa mudou...).</summary>
+        public void Rethink()
+        {
+            _nextThinkAt = 0f;
+        }
+
+        // ---------- Comandos vindos do jogo ----------
+
+        public void SetHome(FamilyHome home)
+        {
+            Home = home;
+            Rethink();
+        }
+
+        public void AssignJob(JobType job, Workplace workplace)
+        {
+            Job = job;
+            Workplace = workplace;
+            Rethink();
+        }
+
+        public void ClearJob()
+        {
+            Job = JobType.None;
+            Workplace = null;
+            Rethink();
+        }
+
+        public void StartMourning(Vector3 grave, float durationSeconds)
+        {
+            HasGraveToVisit = true;
+            GraveToVisit = grave;
+            MournUntil = Mathf.Max(MournUntil, UnityEngine.Time.time + durationSeconds);
+            NextGraveVisitAt = UnityEngine.Time.time;
+            Rethink();
+        }
+
+        public void StartLeaving(Vector3 exitPoint)
+        {
+            IsLeaving = true;
+            LeavePoint = exitPoint;
+            if (Workplace != null)
+            {
+                Workplace.NotifyWorkerLost(this);
+            }
+
+            ClearJob();
+        }
+
+        public void SetSelected(bool selected)
+        {
+            if (selected && _selectionRing == null)
+            {
+                _selectionRing = PlaceholderFactory.CreateSelectionRing();
+                _selectionRing.transform.SetParent(transform, false);
+            }
+
+            if (_selectionRing != null)
+            {
+                _selectionRing.SetActive(selected);
+            }
+        }
+
+        // ---------- Ajudas usadas pelos comportamentos ----------
+
+        /// <summary>Velocidade de trabalho de 0 a 1 a partir de fome, saúde, moral, energia, frio e doença.</summary>
+        public float WorkEfficiency()
+        {
+            float efficiency = 1f;
+            efficiency -= AI.HungerPenalty * Family.Hunger / 100f;
+            efficiency -= AI.HealthPenalty * (1f - Family.Health / 100f);
+            efficiency -= AI.MoralePenalty * (1f - Family.Morale / 100f);
+            efficiency -= AI.EnergyPenalty * (1f - Energy / 100f);
+            efficiency -= AI.ColdPenalty * (1f - Warmth / 100f);
+            if (Family.IsSick)
+            {
+                efficiency *= AI.SickEfficiency;
+            }
+
+            return Mathf.Clamp(efficiency, AI.MinEfficiency, 1f);
+        }
+
+        public void SetInside(bool inside)
+        {
+            if (IsInside == inside)
+            {
+                return;
+            }
+
+            IsInside = inside;
+            if (_renderers == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null)
                 {
-                    yield return Sleep();
-                }
-                else if (IsAdult && HasJob && _context.IsWorkTime && Workplace.IsOperational)
-                {
-                    yield return WorkShift();
-                }
-                else
-                {
-                    yield return Roam();
+                    _renderers[i].enabled = !inside;
                 }
             }
         }
 
-        private IEnumerator Sleep()
+        public void JoinGathering(GatheringPoint point)
         {
-            yield return MoveTo(HomePoint(), ArriveDistance);
-            SetInside(Home != null && Home.IsHouse);
-            while (_context.IsSleepTime)
+            if (Gathering == point)
             {
-                yield return new WaitForSeconds(1f);
+                return;
             }
 
+            LeaveGathering();
+            Gathering = point;
+            point?.Join(this);
+        }
+
+        public void LeaveGathering()
+        {
+            if (Gathering == null)
+            {
+                return;
+            }
+
+            Gathering.Leave(this);
+            Gathering = null;
+        }
+
+        public void FaceTowards(Vector3 point)
+        {
+            Vector3 direction = point - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.0001f)
+            {
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
+        }
+
+        public void PlayAction(string trigger)
+        {
+            _animator.Trigger(trigger);
+        }
+
+        /// <summary>Entrega a carga no estoque (madeira passa pela floresta para mostrar o "+N").</summary>
+        public void DepositCarried(Vector3 at)
+        {
+            if (CarriedWood > 0)
+            {
+                Context.Work.DepositWood(CarriedWood, at);
+                CarriedWood = 0;
+            }
+
+            if (CarriedScrap > 0)
+            {
+                Context.Work.DepositScrap(CarriedScrap);
+                CarriedScrap = 0;
+            }
+        }
+
+        public void ReleaseReservations()
+        {
+            if (ReservedTree != null)
+            {
+                ReservedTree.Release(this);
+                ReservedTree = null;
+            }
+
+            if (ReservedPile != null)
+            {
+                ReservedPile.Release(this);
+                ReservedPile = null;
+            }
+
+            if (ReservedSite != null)
+            {
+                ReservedSite.Release(this);
+                ReservedSite = null;
+            }
+        }
+
+        /// <summary>Anda até o ponto pelo caminho do grid, desviando de construções. Desiste se ficar preso.</summary>
+        public IEnumerator MoveTo(Vector3 target, float stopDistance)
+        {
             SetInside(false);
-        }
+            RequestPath(target);
 
-        private IEnumerator Roam()
-        {
-            float radius = Kind == CitizenKind.Child ? 7f : 13f;
-            Vector2 offset = Random.insideUnitCircle * radius;
-            Vector3 target = HomePoint() + new Vector3(offset.x, 0f, offset.y);
-            if (!_context.IsBlocked(target))
+            float startedAt = UnityEngine.Time.time;
+            float timeout = Mathf.Max(15f, FlatDistance(transform.position, target) / Mathf.Max(0.1f, _baseSpeed) * 4f);
+            float bestDistance = float.MaxValue;
+            float lastProgressAt = startedAt;
+            int repaths = 0;
+            int waypoint = 0;
+
+            try
             {
-                yield return MoveTo(target, ArriveDistance);
-            }
-
-            yield return new WaitForSeconds(Random.Range(2f, 7f));
-        }
-
-        private IEnumerator WorkShift()
-        {
-            Vector3 entry = Workplace.EntryPoint;
-            yield return MoveTo(entry, ArriveDistance);
-
-            while (_context.IsWorkTime && !_context.IsSleepTime && HasJob && Workplace.IsOperational)
-            {
-                switch (Job)
+                while (true)
                 {
-                    case JobType.Lumberjack:
-                        yield return LumberjackCycle(entry);
-                        break;
-                    case JobType.Scavenger:
-                        yield return ScavengerCycle(entry);
-                        break;
-                    case JobType.Planter:
-                        yield return PlanterCycle(entry);
-                        break;
-                    default:
-                        yield return new WaitForSeconds(2f);
-                        break;
+                    float remaining = FlatDistance(transform.position, target);
+                    if (remaining <= stopDistance || UnityEngine.Time.time - startedAt > timeout)
+                    {
+                        yield break;
+                    }
+
+                    if (remaining < bestDistance - 0.2f)
+                    {
+                        bestDistance = remaining;
+                        lastProgressAt = UnityEngine.Time.time;
+                    }
+                    else if (UnityEngine.Time.time - lastProgressAt > AI.RepathIfStuckSeconds)
+                    {
+                        if (++repaths > MaxRepaths)
+                        {
+                            yield break;
+                        }
+
+                        RequestPath(target);
+                        waypoint = 0;
+                        lastProgressAt = UnityEngine.Time.time;
+                    }
+
+                    Vector3 next = _path[Mathf.Min(waypoint, _path.Count - 1)];
+                    if (waypoint < _path.Count - 1 && FlatDistance(transform.position, next) < WaypointReachDistance)
+                    {
+                        waypoint++;
+                        continue;
+                    }
+
+                    Step(next);
+                    yield return null;
                 }
             }
-
-            yield return MoveTo(HomePoint(), ArriveDistance);
-        }
-
-        // ---------- Ofícios ----------
-
-        private IEnumerator LumberjackCycle(Vector3 entry)
-        {
-            _reservedTree = _context.Work.ReserveTree(entry, this);
-            if (_reservedTree == null)
+            finally
             {
-                yield return new WaitForSeconds(3f);
-                yield break;
-            }
-
-            TreeResourceNode tree = _reservedTree;
-            yield return MoveTo(tree.transform.position, 1.4f);
-            if (tree != null)
-            {
-                yield return new WaitForSeconds(tree.ChopDurationSeconds);
-            }
-
-            int wood = tree != null ? tree.CompleteChop() : 0;
-            ReleaseReservations();
-
-            yield return MoveTo(entry, ArriveDistance);
-            if (wood > 0)
-            {
-                _context.Work.DepositWood(wood, entry);
+                _currentSpeed = 0f;
             }
         }
 
-        private IEnumerator ScavengerCycle(Vector3 entry)
+        // ---------- Interno ----------
+
+        private void RequestPath(Vector3 target)
         {
-            _reservedPile = _context.Work.ReservePile(entry, this);
-            if (_reservedPile == null)
+            if (Context.Pathfinder == null || !Context.Pathfinder.TryFindPath(transform.position, target, _path))
             {
-                yield return new WaitForSeconds(3f);
-                yield break;
-            }
-
-            ScrapPile pile = _reservedPile;
-            yield return MoveTo(pile.transform.position, 1.4f);
-            if (pile != null)
-            {
-                yield return new WaitForSeconds(pile.CollectDurationSeconds);
-            }
-
-            int scrap = pile != null ? pile.Collect() : 0;
-            ReleaseReservations();
-
-            yield return MoveTo(entry, ArriveDistance);
-            if (scrap > 0)
-            {
-                _context.Work.DepositScrap(scrap);
+                _path.Clear();
+                _path.Add(target);
             }
         }
 
-        private IEnumerator PlanterCycle(Vector3 entry)
+        private void Step(Vector3 waypoint)
         {
-            _reservedTree = _context.Work.ReserveStump(entry, this);
-            if (_reservedTree == null)
+            Vector3 toWaypoint = waypoint - transform.position;
+            toWaypoint.y = 0f;
+            float distance = toWaypoint.magnitude;
+            float deltaTime = UnityEngine.Time.deltaTime;
+            if (distance < 0.0001f || deltaTime <= 0f)
             {
-                yield return new WaitForSeconds(3f);
-                yield break;
+                _currentSpeed = 0f;
+                return;
             }
 
-            TreeResourceNode stump = _reservedTree;
-            yield return MoveTo(stump.transform.position, 1.2f);
-            if (stump != null)
-            {
-                yield return new WaitForSeconds(stump.PlantDurationSeconds);
-                stump.Plant();
-            }
-
-            ReleaseReservations();
+            Vector3 direction = Steer(toWaypoint / distance);
+            float speed = ResolveSpeed();
+            float step = Mathf.Min(distance, speed * deltaTime);
+            Vector3 position = transform.position + direction * step;
+            position.y = WorldGround.HeightAt(position.x, position.z, position.y);
+            transform.position = position;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), TurnSpeed * deltaTime);
+            _currentSpeed = step / deltaTime;
         }
 
-        private void ReleaseReservations()
+        private float ResolveSpeed()
         {
-            if (_reservedTree != null)
+            float speed = _baseSpeed;
+            if (Family.IsSick)
             {
-                _reservedTree.Release(this);
-                _reservedTree = null;
+                speed *= AI.SickSpeedMultiplier;
             }
 
-            if (_reservedPile != null)
+            if (IsExhausted)
             {
-                _reservedPile.Release(this);
-                _reservedPile = null;
+                speed *= AI.ExhaustedSpeedMultiplier;
             }
-        }
 
-        // ---------- Movimento ----------
-
-        private Vector3 HomePoint()
-        {
-            return Home != null ? Home.Position : _context.CampCenter;
-        }
-
-        /// <summary>Anda até o ponto contornando construções. Desiste se demorar demais (caminho preso).</summary>
-        private IEnumerator MoveTo(Vector3 target, float stopDistance)
-        {
-            SetInside(false);
-            float elapsed = 0f;
-            float timeout = Mathf.Max(10f, Vector3.Distance(transform.position, target) / _speed * 3f);
-
-            while (elapsed < timeout)
+            if (Activity == CitizenActivity.WarmingUp || Activity == CitizenActivity.Sheltering)
             {
-                Vector3 toTarget = target - transform.position;
-                toTarget.y = 0f;
-                float distance = toTarget.magnitude;
-                if (distance <= stopDistance)
-                {
-                    yield break;
-                }
-
-                Vector3 direction = Steer(toTarget / distance);
-                float step = Mathf.Min(distance, _speed * UnityEngine.Time.deltaTime);
-                Vector3 next = transform.position + direction * step;
-                next.y = WorldGround.HeightAt(next.x, next.z, next.y);
-                transform.position = next;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 10f * UnityEngine.Time.deltaTime);
-
-                elapsed += UnityEngine.Time.deltaTime;
-                yield return null;
+                speed *= AI.ColdHurrySpeedMultiplier;
             }
+
+            if (Context.IsRoad(transform.position))
+            {
+                speed *= AI.RoadSpeedMultiplier;
+            }
+
+            return speed;
         }
 
         private Vector3 Steer(Vector3 desired)
@@ -286,7 +481,7 @@ namespace Reclaim.Settlement
             for (int i = 0; i < SteerAngles.Length; i++)
             {
                 Vector3 candidate = Quaternion.Euler(0f, SteerAngles[i], 0f) * desired;
-                if (!_context.IsBlocked(transform.position + candidate * SteerLookAhead))
+                if (!Context.IsBlocked(transform.position + candidate * SteerLookAhead))
                 {
                     return candidate;
                 }
@@ -295,21 +490,119 @@ namespace Reclaim.Settlement
             return desired;
         }
 
-        private void SetInside(bool inside)
+        /// <summary>
+        /// Calor muda por minuto de jogo (depende de quanto tempo o morador passa no frio, inclusive
+        /// andando). Energia muda por hora do relógio (acompanha o expediente e a noite de sono).
+        /// </summary>
+        private void UpdateVitals(float deltaSeconds)
         {
-            if (_inside == inside)
+            if (deltaSeconds <= 0f)
             {
                 return;
             }
 
-            _inside = inside;
-            for (int i = 0; i < _renderers.Length; i++)
+            float minutes = deltaSeconds / 60f;
+            float gameHours = deltaSeconds / Mathf.Max(0.01f, Context.SecondsPerGameHour);
+            Warmth = Mathf.Clamp(Warmth + WarmthRate() * minutes, 0f, 100f);
+            Energy = Mathf.Clamp(Energy + EnergyRate() * gameHours, 0f, 100f);
+        }
+
+        private float WarmthRate()
+        {
+            float coldGap = Family.TemperatureTolerance - Context.TemperatureCelsius;
+            float coldLoss = coldGap > 0f ? coldGap * AI.WarmthLossPerDegree : 0f;
+
+            if (IsInside)
             {
-                if (_renderers[i] != null)
+                if (Home != null && Home.IsHouse)
                 {
-                    _renderers[i].enabled = !inside;
+                    return AI.WarmthGainInHouse;
                 }
+
+                return AI.WarmthGainInTent - coldLoss * (1f - AI.TentColdProtection);
             }
+
+            if (Context.Places != null && Context.Places.IsNearHeat(transform.position, AI.HeatRadius))
+            {
+                return AI.WarmthGainNearFire;
+            }
+
+            return coldGap > 0f ? -coldLoss : AI.WarmthRecoveryOutdoors;
+        }
+
+        private float EnergyRate()
+        {
+            switch (Activity)
+            {
+                case CitizenActivity.Sleeping:
+                    return AI.EnergyGainSleeping;
+                case CitizenActivity.Resting:
+                case CitizenActivity.Sheltering:
+                    return AI.EnergyGainResting;
+                case CitizenActivity.Chopping:
+                case CitizenActivity.Collecting:
+                case CitizenActivity.Planting:
+                case CitizenActivity.Building:
+                case CitizenActivity.Hauling:
+                    return -AI.EnergyLossWorking;
+                default:
+                    return -AI.EnergyLossAwake;
+            }
+        }
+
+        /// <summary>Quando a família adoece, cada membro tem uma chance de ficar de cama; ao curar, todos levantam.</summary>
+        private void UpdateSickness()
+        {
+            bool sick = Family.IsSick;
+            if (sick == _wasFamilySick)
+            {
+                return;
+            }
+
+            _wasFamilySick = sick;
+            IsBedridden = sick && Random.value < AI.BedriddenChance;
+            Rethink();
+        }
+
+        private bool IsGatheredActivity()
+        {
+            return Activity == CitizenActivity.WarmingUp || Activity == CitizenActivity.Eating
+                   || Activity == CitizenActivity.Socializing || Activity == CitizenActivity.Mourning
+                   || Activity == CitizenActivity.Protesting;
+        }
+
+        private void RefreshCarryVisual()
+        {
+            bool carrying = _carriedWood > 0 || _carriedScrap > 0;
+            if (!carrying)
+            {
+                if (_carryVisual != null)
+                {
+                    Destroy(_carryVisual);
+                    _carryVisual = null;
+                }
+
+                return;
+            }
+
+            if (_carryVisual != null)
+            {
+                return;
+            }
+
+            bool wood = _carriedWood > 0;
+            GameObject prefab = wood ? Context.Settings.WoodBundlePrefab : Context.Settings.ScrapBundlePrefab;
+            _carryVisual = prefab != null ? Instantiate(prefab) : PlaceholderFactory.CreateCarryBundle(wood);
+            _carryVisual.transform.SetParent(transform, false);
+            _carryVisual.transform.localPosition = new Vector3(0f, Kind == CitizenKind.Child ? 0.8f : 1.25f, -0.35f);
+            _carryVisual.transform.localRotation = Quaternion.identity;
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
     }
 }

@@ -33,3 +33,5 @@ MonoBehaviour:
     capacity: 2
   - job: 3
     capacity: 1
+  - job: 4
+    capacity: 3

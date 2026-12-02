@@ -11,7 +11,8 @@ namespace Reclaim.Work
         None = 0,
         Lumberjack = 1,
         Scavenger = 2,
-        Planter = 3
+        Planter = 3,
+        Builder = 4
     }
 
     /// <summary>Quantos trabalhadores de um ofício cabem em uma construção.</summary>
@@ -31,6 +32,7 @@ namespace Reclaim.Work
                 case JobType.Lumberjack: return "Lenhador";
                 case JobType.Scavenger: return "Catador de sucata";
                 case JobType.Planter: return "Plantador";
+                case JobType.Builder: return "Construtor";
                 default: return "Sem ofício";
             }
         }
