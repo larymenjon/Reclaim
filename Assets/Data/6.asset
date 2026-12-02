@@ -13,19 +13,31 @@ MonoBehaviour:
   m_Name: 6
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Leaders.LeaderData
   leaderName: Aris
-  description: "Aris entende que o medo mata mais r\xE1pido que a fome. Ela \xE9
-    a cola que mant\xE9m as fam\xEDlias unidas quando tudo desmorona."
-  catchphrase: "Se perdermos nossa humanidade, os zumbis j\xE1 ter\xE3o vencido."
   subDescription: "A L\xEDder Comunit\xE1ria"
+  description: "Aris entende que o medo mata mais r\xE1pido que a fome. Ela \xE9 a cola que mant\xE9m as fam\xEDlias unidas quando tudo desmorona."
+  catchphrase: "Se perdermos nossa humanidade, os zumbis j\xE1 ter\xE3o vencido."
   portrait: {fileID: 21300000, guid: 2aa739e492390e04b84c09081247e9b7, type: 3}
+  specialization: 6
+  passiveName: "Uni\xE3o Popular"
+  passiveDescription: Aumenta moral geral.
+  activeName: "Festival da Esperan\xE7a"
+  activeDescription: Remove penalidades temporariamente.
+  activeCooldownDays: 10
+  dilemmaName: "\xDAltima Celebra\xE7\xE3o"
+  dilemmaDescription: "Gastar recursos para manter esperan\xE7a?"
+  effects:
+  - label: Felicidade
+    value: +30%
+    isPenalty: 0
+  - label: Chance de revolta
+    value: "\u221220%"
+    isPenalty: 0
+  - label: Consumo
+    value: +10%
+    isPenalty: 1
+  - label: Produtividade
+    value: "\u221210%"
+    isPenalty: 1
   foodEfficiency: 1
   explorationSpeed: 1
   startingScrap: 100
-  specialization: 6
-  passiveName: "União Popular"
-  passiveDescription: "Aumenta moral geral."
-  activeName: "Festival da Esperança"
-  activeDescription: "Remove penalidades temporariamente."
-  activeCooldownDays: 10
-  dilemmaName: "Última Celebração"
-  dilemmaDescription: "Gastar recursos para manter esperança?"

@@ -16,18 +16,30 @@ namespace Reclaim.UI.Menus
 
         [Header("Load Game")]
         [SerializeField] private string saveExistsPlayerPrefsKey = "reclaim.save.exists";
+        [Tooltip("Texto curto do último save, como \"Greenday · Dia 32\". Vazio esconde o detalhe do Continuar.")]
+        [SerializeField] private string saveSummaryPlayerPrefsKey = "reclaim.save.summary";
         [SerializeField] private Button loadGameButton;
 
         [Header("Options")]
         [SerializeField] private GameObject optionsPanel;
 
+        [Header("Credits")]
+        [SerializeField] private GameObject creditsPanel;
+
         public bool HasSaveData => PlayerPrefs.GetInt(saveExistsPlayerPrefsKey, 0) == 1;
+
+        public string SaveSummary => HasSaveData ? PlayerPrefs.GetString(saveSummaryPlayerPrefsKey, string.Empty) : string.Empty;
 
         private void Start()
         {
             if (optionsPanel != null)
             {
                 optionsPanel.SetActive(false);
+            }
+
+            if (creditsPanel != null)
+            {
+                creditsPanel.SetActive(false);
             }
 
             if (loadGameButton != null)
@@ -52,8 +64,31 @@ namespace Reclaim.UI.Menus
             SceneManager.LoadScene(loadGameSceneName);
         }
 
+        /// <summary>Continua o último save. Enquanto não existe save em arquivo, faz o mesmo que Carregar.</summary>
+        public void ContinueGame()
+        {
+            LoadGame();
+        }
+
+        public void OpenCredits()
+        {
+            if (creditsPanel == null)
+            {
+                Debug.LogWarning("[MenuManager] Painel de créditos não configurado.", this);
+                return;
+            }
+
+            creditsPanel.SetActive(true);
+        }
+
         public void OpenOptions()
         {
+            if (optionsPanel == null)
+            {
+                Debug.LogWarning("[MenuManager] Painel de opções não configurado.", this);
+                return;
+            }
+
             SetOptionsVisible(true);
         }
 

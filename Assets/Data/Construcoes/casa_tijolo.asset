@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f8fae51582feb4d9dd7c070038e6ea, type: 3}
+  m_Name: casa_tijolo
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
+  id: casa_tijolo
+  displayName: Casa de tijolo
+  description: "Paredes de tijolo seguram o frio. Abriga 2 fam\xEDlias."
+  icon: {fileID: 21300000, guid: 3c97f5308b66a564a981d845839f8d22, type: 3}
+  category: 1
+  prefab: {fileID: 1930230507243916749, guid: baf983348bc51974c957ec395e1deefe, type: 3}
+  size: {x: 2, y: 2}
+  canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 0.9
+  countsAsHouse: 1
+  familyCapacity: 2
+  woodCost: 10
+  scrapCost: 20
+  constructionDurationSeconds: 10
+  jobSlots: []
+  requiredBuildings:
+  - {fileID: 11400000, guid: dbc829eb3e3c0a840be6377156e35774, type: 2}
+  - {fileID: 11400000, guid: 3b026445be5f8d44d885bf9b88a4a918, type: 2}
+  minCompletedHouses: 0
+  requiredResearch:
+  - {fileID: 11400000, guid: 555324e289f67eb40904552b15fb0aad, type: 2}
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  foundationStagePrefab: {fileID: 0}
+  midStagePrefab: {fileID: 0}
+  completedStagePrefab: {fileID: 1930230507243916749, guid: baf983348bc51974c957ec395e1deefe, type: 3}

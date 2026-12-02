@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ee0b5b63cb91e44aafe28dc5c0ad7f3, type: 3}
+  m_Name: Dificuldade_UltimoSuspiro
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Flow.DifficultyDefinition
+  displayName: "\xDAltimo Suspiro"
+  description: "Para quem j\xE1 venceu. Pouco de tudo, hordas cedo e um \xFAnico save."
+  rules: "Primeira horda na noite 3\nConsumo \xD71,25\nIronman: 1 save, sem recarregar"
+  level: 3
+  risk: 2
+  startingFamilies: 4
+  startingHope: 45
+  startingWood: 80
+  startingScrap: 80
+  foodDays: 6
+  waterDays: 6
+  firstHordeNight: 3
+  consumptionMultiplier: 1.25

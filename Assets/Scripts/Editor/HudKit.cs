@@ -20,13 +20,28 @@ namespace Reclaim.EditorTools
         private const string ThemePath = "Assets/Data/Config/HudTema.asset";
 
         // Caracteres que a HUD usa além do ASCII; entram no atlas logo na criação da fonte.
-        private const string ExtraCharacters = "ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç·×°";
+        private const string ExtraCharacters = "ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç·×°ªº−";
+
+        // Bordas 9-slice que não são as 4 px padrão do sufixo "_9s".
+        private static readonly System.Collections.Generic.Dictionary<string, float> CustomBorders =
+            new System.Collections.Generic.Dictionary<string, float>
+            {
+                { "Chanfro_9s", 10f },
+                { "ChanfroBorda_9s", 10f },
+                { "Brilho_9s", 24f },
+                { "Borda3px_9s", 5f }
+            };
 
         public HudTheme Theme { get; private set; }
         public TMP_FontAsset Regular { get; private set; }
+        public TMP_FontAsset Medium { get; private set; }
         public TMP_FontAsset SemiBold { get; private set; }
         public TMP_FontAsset Bold { get; private set; }
         public TMP_FontAsset ExtraBold { get; private set; }
+        public TMP_FontAsset Black { get; private set; }
+
+        /// <summary>Cuprum Regular, a fonte de corpo de texto do Figma.</summary>
+        public TMP_FontAsset Body { get; private set; }
 
         public static HudKit Load()
         {
@@ -34,14 +49,18 @@ namespace Reclaim.EditorTools
             {
                 Theme = LoadOrCreateTheme(),
                 Regular = LoadOrCreateFont("BarlowCondensed-Regular"),
+                Medium = LoadOrCreateFont("BarlowCondensed-Medium"),
                 SemiBold = LoadOrCreateFont("BarlowCondensed-SemiBold"),
                 Bold = LoadOrCreateFont("BarlowCondensed-Bold"),
-                ExtraBold = LoadOrCreateFont("BarlowCondensed-ExtraBold")
+                ExtraBold = LoadOrCreateFont("BarlowCondensed-ExtraBold"),
+                Black = LoadOrCreateFont("BarlowCondensed-Black"),
+                Body = LoadOrCreateFont("Cuprum-Regular")
             };
 
-            if (kit.Regular == null || kit.SemiBold == null || kit.Bold == null || kit.ExtraBold == null)
+            if (kit.Regular == null || kit.Medium == null || kit.SemiBold == null || kit.Bold == null
+                || kit.ExtraBold == null || kit.Black == null || kit.Body == null)
             {
-                Debug.LogError($"[Reclaim] Fontes Barlow Condensed não encontradas em {SourceFontFolder}.");
+                Debug.LogError($"[Reclaim] Fontes Barlow Condensed ou Cuprum não encontradas em {SourceFontFolder}.");
                 return null;
             }
 
@@ -65,7 +84,7 @@ namespace Reclaim.EditorTools
                 }
 
                 bool isIcon = path.StartsWith(IconFolder);
-                Vector4 border = path.EndsWith("_9s.png") ? new Vector4(4f, 4f, 4f, 4f) : Vector4.zero;
+                Vector4 border = BorderFor(path);
                 bool needsReimport = importer.textureType != TextureImporterType.Sprite
                     || importer.spriteImportMode != SpriteImportMode.Single
                     || importer.mipmapEnabled != isIcon
@@ -88,6 +107,18 @@ namespace Reclaim.EditorTools
                 importer.spriteBorder = border;
                 importer.SaveAndReimport();
             }
+        }
+
+        private static Vector4 BorderFor(string path)
+        {
+            if (!path.EndsWith("_9s.png"))
+            {
+                return Vector4.zero;
+            }
+
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            float size = CustomBorders.TryGetValue(name, out float custom) ? custom : 4f;
+            return new Vector4(size, size, size, size);
         }
 
         public static RectTransform Rect(string name, Transform parent)

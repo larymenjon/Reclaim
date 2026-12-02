@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861f5f6d7a054ea08efee7c6c4ce23b5, type: 3}
+  m_Name: CitizenAISettings
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Settlement.AI.CitizenAISettings
+  decisionIntervalSeconds: 0.75
+  switchMargin: 0.05
+  urgentPriority: 0.95
+  arrivePriority: 1
+  shelterPriority: 0.97
+  warmUpMaxPriority: 0.96
+  sleepPriority: 0.9
+  restPriority: 0.8
+  exhaustedPriority: 0.72
+  mournPriority: 0.7
+  eatPriority: 0.65
+  workPriority: 0.6
+  protestPriority: 0.55
+  volunteerBuildPriority: 0.5
+  socializePriority: 0.4
+  playPriority: 0.4
+  wanderPriority: 0.15
+  mealHours:
+  - 12
+  - 19
+  mealWindowHours: 2
+  mealDurationSeconds: 6
+  mealTravelMaxDistance: 30
+  childSleepHour: 20
+  warmthLossPerDegree: 4
+  warmthRecoveryOutdoors: 10
+  warmthGainNearFire: 90
+  warmthGainInHouse: 60
+  warmthGainInTent: 10
+  tentColdProtection: 0.25
+  seekWarmthBelow: 35
+  warmEnoughAbove: 85
+  heatRadius: 5
+  shelterBelowCelsius: -24
+  energyLossWorking: 6
+  energyLossAwake: 2
+  energyGainSleeping: 12
+  energyGainResting: 6
+  exhaustedBelow: 12
+  restedAbove: 45
+  bedriddenChance: 0.6
+  mournHours: 24
+  graveVisitSeconds: 8
+  graveVisitCooldownSeconds: 20
+  funeralMourners: 3
+  strikeMoraleThreshold: 20
+  strikeChancePerDay: 0.35
+  minEfficiency: 0.35
+  hungerPenalty: 0.4
+  healthPenalty: 0.35
+  moralePenalty: 0.3
+  energyPenalty: 0.35
+  coldPenalty: 0.25
+  sickEfficiency: 0.6
+  sickSpeedMultiplier: 0.7
+  exhaustedSpeedMultiplier: 0.8
+  coldHurrySpeedMultiplier: 1.15
+  roadSpeedMultiplier: 1.25
+  roadPathCostMultiplier: 0.6
+  maxPathSearchNodes: 6000
+  repathIfStuckSeconds: 2.5
+  arrivalDistance: 140
+  builderWorkRate: 1
+  buildersPerCell: 0.75
+  minBuildersPerSite: 2
+  buildActionInterval: 1.2
+  carryCapacity: 10
+  loadHandlingSeconds: 1
+  adultKnowledgePerHour: 8
+  childKnowledgePerHour: 4
+  childSchoolPriority: 0.45
+  playRadius: 9
+  followBuddyChance: 0.5
+  speedParameter: Velocity
+  movingParameter: Moving
+  carryingParameter: 
+  idleGatherParameter: 
+  chopTrigger: ChopHorizontalTrigger
+  buildTrigger: ChopVerticalTrigger
+  collectTrigger: ItemPickupTrigger
+  plantTrigger: ItemPlantTrigger
+  maleNames: []
+  femaleNames: []
+  surnames: []
+  debugToggleKey: 96
+  showDebugOnStart: 0

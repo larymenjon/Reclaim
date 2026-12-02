@@ -26,6 +26,9 @@ namespace Reclaim.Leaders
         [SerializeField] private string dilemmaName;
         [SerializeField, TextArea(2, 3)] private string dilemmaDescription;
 
+        [Header("Efeitos exibidos (buffs, debuffs e etiquetas do resumo)")]
+        [SerializeField] private LeaderEffect[] effects;
+
         [Header("Modificadores (ainda não aplicados na simulação do alpha)")]
         [SerializeField] private float foodEfficiency = 1f;
         [SerializeField] private float explorationSpeed = 1f;
@@ -44,6 +47,7 @@ namespace Reclaim.Leaders
         public float ActiveCooldownDays => activeCooldownDays;
         public string DilemmaName => dilemmaName;
         public string DilemmaDescription => dilemmaDescription;
+        public LeaderEffect[] Effects => effects ?? System.Array.Empty<LeaderEffect>();
         public float FoodEfficiency => foodEfficiency;
         public float ExplorationSpeed => explorationSpeed;
         public int StartingScrap => startingScrap;

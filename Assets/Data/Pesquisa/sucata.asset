@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3d80f0ce71f4ae2bf2ac4f5e584fc7a, type: 3}
+  m_Name: sucata
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Research.ResearchData
+  id: sucata
+  displayName: Sucata
+  description: "Desmontar o que sobrou do mundo antigo e reaproveitar. Os sobreviventes j\xE1 sabem."
+  icon: {fileID: 0}
+  category: 0
+  researchPoints: 1
+  prerequisites: []
+  knownAtStart: 1

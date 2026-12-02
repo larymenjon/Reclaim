@@ -19,6 +19,7 @@ namespace Reclaim.Flow
         private const string FlagBackgroundIndexKey = Prefix + "flag_background";
         private const string FlagSymbolColorIndexKey = Prefix + "flag_symbol_color";
         private const string FlagSymbolIndexKey = Prefix + "flag_symbol";
+        private const string SandboxKey = Prefix + "sandbox";
 
         public static int GetLeaderIndex(int fallback) => PlayerPrefs.GetInt(LeaderIndexKey, fallback);
         public static void SetLeaderIndex(int index) => PlayerPrefs.SetInt(LeaderIndexKey, Mathf.Max(0, index));
@@ -55,6 +56,12 @@ namespace Reclaim.Flow
         {
             get => PlayerPrefs.GetInt(FlagSymbolIndexKey, 0);
             set => PlayerPrefs.SetInt(FlagSymbolIndexKey, Mathf.Max(0, value));
+        }
+
+        public static bool Sandbox
+        {
+            get => PlayerPrefs.GetInt(SandboxKey, 0) == 1;
+            set => PlayerPrefs.SetInt(SandboxKey, value ? 1 : 0);
         }
 
         public static void Save() => PlayerPrefs.Save();

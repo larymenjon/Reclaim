@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3456fa23f7a2404993d4676ad38ff743, type: 3}
+  m_Name: BuildingCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingCatalog
+  buildings:
+  - {fileID: 11400000, guid: dbc829eb3e3c0a840be6377156e35774, type: 2}
+  - {fileID: 11400000, guid: 3b026445be5f8d44d885bf9b88a4a918, type: 2}
+  - {fileID: 11400000, guid: 1e18a05f856050b43928a09307745dc9, type: 2}
+  - {fileID: 11400000, guid: bf3ef6dcf9e348147afa60298bd174b8, type: 2}
+  - {fileID: 11400000, guid: f3c5921749f8cc943afb771eafd1f430, type: 2}
+  - {fileID: 11400000, guid: a59e275482e346948ba5eabb2959289e, type: 2}
+  - {fileID: 11400000, guid: b6f1ba628d7c7d142b59e11f68720484, type: 2}
+  - {fileID: 11400000, guid: 30972458a7e92c44c885f2463456e1ea, type: 2}
+  - {fileID: 11400000, guid: b20ec06d1830bb143bae327acab1425c, type: 2}
+  - {fileID: 11400000, guid: fd03e65a22447a14a8ca4cdf0d8b910b, type: 2}
+  - {fileID: 11400000, guid: a08ccfd7e7af47a48a4bed71c2e33448, type: 2}
+  - {fileID: 11400000, guid: fca35145dfad18b41ac06688bbac9823, type: 2}
+  - {fileID: 11400000, guid: 2f7bbe6b745e1b941a81e991108e83b2, type: 2}

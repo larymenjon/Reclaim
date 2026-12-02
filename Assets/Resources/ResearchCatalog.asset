@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b7a326f1aab44a6933ebd4fa79055c8, type: 3}
+  m_Name: ResearchCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Research.ResearchCatalog
+  research:
+  - {fileID: 11400000, guid: 7119547b4faf4f94b8951b8f2c0ec8bc, type: 2}
+  - {fileID: 11400000, guid: 3e4fb4ed92f6f364380fd72781153c04, type: 2}
+  - {fileID: 11400000, guid: 555324e289f67eb40904552b15fb0aad, type: 2}
+  - {fileID: 11400000, guid: 85be1af605c74a540a05fe8d5e2bc86b, type: 2}
+  - {fileID: 11400000, guid: c17b4bf5962a3b34d89f10463bad9d76, type: 2}
+  - {fileID: 11400000, guid: 7feba6700cdfe7c4ea3c3246838ae704, type: 2}
+  - {fileID: 11400000, guid: 577fb48f7214f514393e978f8d95fcbf, type: 2}
+  - {fileID: 11400000, guid: f888954f1f2c0584483a8e9a05195ee7, type: 2}
+  - {fileID: 11400000, guid: 593690846c86de740a6cff7994d389ab, type: 2}
+  - {fileID: 11400000, guid: a177040e6f11372408ab35a6fbbf8852, type: 2}
+  - {fileID: 11400000, guid: ec68372418d997d4d82f8b1f2e356d32, type: 2}
+  pointsPerScientistHour: 1
+  untrainedMultiplier: 0.4
