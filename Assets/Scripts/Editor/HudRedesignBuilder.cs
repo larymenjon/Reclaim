@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Reclaim.Calendar;
 using Reclaim.Construction;
 using Reclaim.Economy;
+using Reclaim.Flow;
 using Reclaim.Gameplay;
 using Reclaim.Road;
 using Reclaim.Simulation;
@@ -23,7 +24,6 @@ namespace Reclaim.EditorTools
     public static class HudRedesignBuilder
     {
         private const string RootName = "HUD Redesign";
-        private const float Margin = 24f;
         private const float TopBarHeight = 76f;
 
         private static readonly Vector2 TopCenter = new Vector2(0.5f, 1f);
@@ -80,6 +80,8 @@ namespace Reclaim.EditorTools
             Set(context.BuildHud, "toolModeController", context.Tools);
 
             BuildTopBar(kit, root, context);
+            BuildHangingTabs(kit, root);
+            BuildLeaderPanel(kit, root, context);
             EventCardView eventCard = BuildEventCard(kit, root, context);
             NotificationFeedView feed = BuildNotifications(kit, root);
             BuildDayNight(kit, root, context);
@@ -134,7 +136,7 @@ namespace Reclaim.EditorTools
 
         private static void BuildTopBar(HudKit kit, RectTransform root, SceneRefs refs)
         {
-            RectTransform bar = HudKit.Place(HudKit.Rect("Barra superior", root), TopCenter, TopCenter, new Vector2(0f, -12f), new Vector2(1500f, TopBarHeight));
+            RectTransform bar = HudKit.Place(HudKit.Rect("Barra superior", root), TopCenter, TopCenter, Vector2.zero, new Vector2(1500f, TopBarHeight));
             TopBarView view = bar.gameObject.AddComponent<TopBarView>();
 
             Image left = kit.Image(bar, "Fundo esquerdo", kit.Shape("BarraSuperior_Esquerda"), Color.white, raycast: true);
@@ -161,6 +163,108 @@ namespace Reclaim.EditorTools
             Set(view, "wood", Counter(kit, rightGroup, "Madeira", "recurso_madeira", false));
             Set(view, "scrap", Counter(kit, rightGroup, "Sucata", "recurso_sucata", true));
             Set(view, "fuel", Counter(kit, rightGroup, "Combustível", "recurso_combustivel", true));
+
+            // Noites até a próxima horda. O jogo ainda não tem horda; o contador fica com traço até ela existir.
+            ResourceCounterView nights = Counter(kit, rightGroup, "Noites", "construcao_muro", true);
+            nights.transform.Find("Valor").GetComponent<TMP_Text>().text = "—";
+            nights.transform.Find("Unidade").GetComponent<TMP_Text>().text = "noites";
+            Object.DestroyImmediate(nights);
+        }
+
+        // ---------- Abas penduradas e painel do líder ----------
+
+        /// <summary>Abas penduradas embaixo da placa do nome: ajuda e aviso de horda.</summary>
+        private static void BuildHangingTabs(HudKit kit, RectTransform root)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform tabs = HudKit.Place(HudKit.Rect("Abas penduradas", root), TopCenter, TopCenter, new Vector2(0f, -TopBarHeight), new Vector2(96f, 68f));
+
+            Image help = kit.Image(tabs, "Aba ajuda", kit.Shape("AbaPendurada"), theme.Border, raycast: true);
+            help.preserveAspect = false;
+            HudKit.Place(help.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(44f, 68f));
+            help.gameObject.AddComponent<Button>().targetGraphic = help;
+            TextMeshProUGUI question = kit.Text(help.transform, "Texto", "?", kit.ExtraBold, 28f, theme.TextPrimary, TextAlignmentOptions.Top);
+            HudKit.Place(question.rectTransform, TopCenter, TopCenter, new Vector2(0f, -8f), new Vector2(44f, 32f));
+
+            // O jogo ainda não tem horda; a aba mostra traço até existir uma contagem de noites.
+            Image horde = kit.Image(tabs, "Aba horda", kit.Shape("AbaPendurada"), theme.CriticalDark, raycast: true);
+            horde.preserveAspect = false;
+            HudKit.Place(horde.rectTransform, TopLeft, TopLeft, new Vector2(52f, 0f), new Vector2(44f, 68f));
+            Image hordeIcon = kit.Image(horde.transform, "Ícone", kit.Icon("ameaca_horda"), theme.TextPrimary);
+            HudKit.Place(hordeIcon.rectTransform, TopCenter, TopCenter, new Vector2(0f, -8f), new Vector2(24f, 24f));
+            TextMeshProUGUI nights = kit.Text(horde.transform, "Noites", "—", kit.SemiBold, 12f, theme.TextPrimary, TextAlignmentOptions.Top, 8f, upperCase: true);
+            HudKit.Place(nights.rectTransform, TopCenter, TopCenter, new Vector2(0f, -34f), new Vector2(44f, 15f));
+        }
+
+        private static void BuildLeaderPanel(HudKit kit, RectTransform root, SceneRefs refs)
+        {
+            HudTheme theme = kit.Theme;
+            Vector2 topRight = new Vector2(1f, 1f);
+            RectTransform panel = HudKit.Place(HudKit.Rect("Painel do líder", root), topRight, topRight, new Vector2(-28f, -92f), new Vector2(330f, 190f));
+            LeaderPanelView view = panel.gameObject.AddComponent<LeaderPanelView>();
+
+            // Cartão com as barras. O Figma tem ainda defesa e moedas no topo; o jogo não tem esses dados, então ficam de fora.
+            Image card = kit.Image(panel, "Cartão", null, theme.PanelRaised, raycast: true);
+            HudKit.Place(card.rectTransform, TopLeft, TopLeft, new Vector2(60f, -42f), new Vector2(270f, 98f));
+            kit.Border(card.transform, theme.Border);
+            Shadow shadow = card.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+
+            Image health = LeaderBar(kit, card.transform, "Saúde", 0, theme.Good);
+            Image hunger = LeaderBar(kit, card.transform, "Fome", 1, theme.Warning);
+            Image hope = LeaderBar(kit, card.transform, "Esperança", 2, theme.Moss);
+
+            // Retrato redondo com anel laranja; a máscara recorta a imagem no círculo.
+            Image ring = Disc(kit, panel, "Retrato", 132f, theme.Accent);
+            HudKit.Place(ring.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(132f, 132f));
+            Image cutout = Disc(kit, ring.transform, "Recorte", 120f, theme.PanelSunken);
+            cutout.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            Image portrait = kit.Image(cutout.transform, "Imagem", null, Color.white);
+            portrait.preserveAspect = false;
+            HudKit.Place(portrait.rectTransform, TopCenter, TopCenter, new Vector2(0f, 8f), new Vector2(120f, 152f));
+
+            Image seal = kit.Image(panel, "Selo", null, theme.PanelSunken);
+            HudKit.Place(seal.rectTransform, TopLeft, TopLeft, new Vector2(38f, -122f), new Vector2(56f, 17f));
+            kit.Border(seal.transform, theme.Accent);
+            TextMeshProUGUI ready = kit.Text(seal.transform, "Texto", "Pronta", kit.SemiBold, 12f, theme.Selected, TextAlignmentOptions.Center, 8f, upperCase: true);
+            HudKit.Stretch(ready.rectTransform);
+
+            NewGameCatalog catalog = AssetDatabase.LoadAssetAtPath<NewGameCatalog>("Assets/Data/NovoJogo/CatalogoNovoJogo.asset");
+            Set(view, "simulation", refs.Simulation);
+            Set(view, "catalog", catalog);
+            Set(view, "portrait", portrait);
+            Set(view, "healthFill", health);
+            Set(view, "hungerFill", hunger);
+            Set(view, "hopeFill", hope);
+        }
+
+        private static Image LeaderBar(HudKit kit, Transform card, string label, int row, Color color)
+        {
+            HudTheme theme = kit.Theme;
+            float y = -(16f + row * 24f);
+            TextMeshProUGUI text = kit.Text(card, label, label, kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.MidlineLeft, 8f, upperCase: true);
+            HudKit.Place(text.rectTransform, TopLeft, TopLeft, new Vector2(92f, y), new Vector2(64f, 14f));
+
+            Image track = kit.Image(card, "Barra " + label, null, theme.PanelSunken);
+            HudKit.Place(track.rectTransform, TopLeft, TopLeft, new Vector2(166f, y - 3f), new Vector2(86f, 8f));
+            Image fill = kit.Image(track.transform, "Preenchimento", kit.Shape("Branco"), color);
+            fill.preserveAspect = false;
+            HudKit.Stretch(fill.rectTransform);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 0.8f;
+            kit.Border(track.transform, theme.Border);
+            return fill;
+        }
+
+        private static Image Disc(HudKit kit, Transform parent, string name, float size, Color color)
+        {
+            Image disc = kit.Image(parent, name, kit.Shape("Circulo"), color);
+            disc.preserveAspect = false;
+            HudKit.Place(disc.rectTransform, Center, Center, Vector2.zero, new Vector2(size, size));
+            return disc;
         }
 
         private static RectTransform CounterGroup(RectTransform bar, string name, float x)
@@ -222,7 +326,7 @@ namespace Reclaim.EditorTools
         {
             HudTheme theme = kit.Theme;
             RectTransform holder = HudKit.Place(HudKit.Rect("Cartão de evento", root), TopCenter, TopCenter,
-                new Vector2(0f, -(12f + TopBarHeight + 16f)), new Vector2(580f, 164f));
+                new Vector2(0f, -160f), new Vector2(580f, 164f));
             EventCardView view = holder.gameObject.AddComponent<EventCardView>();
 
             Image card = kit.Image(holder, "Cartão", null, theme.Panel, raycast: true);
@@ -301,7 +405,7 @@ namespace Reclaim.EditorTools
         private static NotificationFeedView BuildNotifications(HudKit kit, RectTransform root)
         {
             RectTransform feedRect = HudKit.Place(HudKit.Rect("Notificações", root), TopLeft, TopLeft,
-                new Vector2(Margin, -(12f + TopBarHeight + 16f)), new Vector2(380f, 0f));
+                new Vector2(28f, -104f), new Vector2(380f, 0f));
             HudKit.Column(feedRect.gameObject, 8f, TextAnchor.UpperLeft);
             HudKit.Fit(feedRect.gameObject, false, true);
             NotificationFeedView feed = feedRect.gameObject.AddComponent<NotificationFeedView>();
@@ -364,7 +468,7 @@ namespace Reclaim.EditorTools
 
         private static void BuildDayNight(HudKit kit, RectTransform root, SceneRefs refs)
         {
-            RectTransform panel = HudKit.Place(HudKit.Rect("Dia e noite", root), BottomLeft, BottomLeft, new Vector2(Margin, Margin), new Vector2(190f, 110f));
+            RectTransform panel = HudKit.Place(HudKit.Rect("Dia e noite", root), BottomLeft, BottomLeft, new Vector2(28f, 32f), new Vector2(190f, 110f));
             DayNightView view = panel.gameObject.AddComponent<DayNightView>();
             Orb(kit, panel, view, "night", "Noite", "tempo_noite", 0f);
             Orb(kit, panel, view, "day", "Dia", "tempo_dia", 100f);
@@ -396,7 +500,7 @@ namespace Reclaim.EditorTools
         {
             HudTheme theme = kit.Theme;
             RectTransform panel = HudKit.Place(HudKit.Rect("Estação", root), BottomLeft, BottomLeft,
-                new Vector2(Margin + 190f + Margin, Margin + 16f), new Vector2(240f, 79f));
+                new Vector2(254f, 32f), new Vector2(240f, 79f));
             SeasonView view = panel.gameObject.AddComponent<SeasonView>();
 
             TextMeshProUGUI seasonName = kit.Text(panel, "Nome", "Inverno", kit.Bold, 14f, theme.TextPrimary, TextAlignmentOptions.MidlineLeft, 4f, upperCase: true);
@@ -436,7 +540,7 @@ namespace Reclaim.EditorTools
         private static void BuildCalendar(HudKit kit, RectTransform root, SceneRefs refs)
         {
             HudTheme theme = kit.Theme;
-            RectTransform panel = HudKit.Place(HudKit.Rect("Calendário", root), BottomRight, BottomRight, new Vector2(-Margin, Margin), new Vector2(240f, 117f));
+            RectTransform panel = HudKit.Place(HudKit.Rect("Calendário", root), BottomRight, BottomRight, new Vector2(-36f, 32f), new Vector2(240f, 117f));
             CalendarView view = panel.gameObject.AddComponent<CalendarView>();
 
             string[] fields = { "pauseButton", "normalButton", "fastButton", "fastestButton" };
@@ -477,8 +581,9 @@ namespace Reclaim.EditorTools
         private static ToastView BuildToast(HudKit kit, RectTransform root, SceneRefs refs)
         {
             HudTheme theme = kit.Theme;
+            // Acima da fileira de cartões, para não cobrir o cartão bloqueado que gerou o aviso.
             RectTransform holder = HudKit.Place(HudKit.Rect("Aviso rápido", root), BottomCenter, BottomCenter,
-                new Vector2(0f, Margin + 186f + 16f), new Vector2(600f, 39f));
+                new Vector2(0f, CardsBottom + 186f + 12f), new Vector2(600f, 39f));
             ToastView view = holder.gameObject.AddComponent<ToastView>();
 
             Image info = kit.Image(holder, "Info", null, theme.PanelSunken);
@@ -488,8 +593,9 @@ namespace Reclaim.EditorTools
             kit.Border(info.transform, theme.Border);
             TextMeshProUGUI message = kit.Text(info.transform, "Mensagem", "", kit.Bold, 14f, theme.TextPrimary, TextAlignmentOptions.Center, 6f, upperCase: true);
 
-            TextMeshProUGUI paused = kit.Text(holder, "Pausado", "Pausado", kit.Bold, 14f, theme.Warning, TextAlignmentOptions.Center, 40f, upperCase: true);
-            HudKit.Place(paused.rectTransform, BottomCenter, BottomCenter, Vector2.zero, new Vector2(300f, 39f));
+            // No Figma o "Pausado" fica no canto direito, logo acima do calendário.
+            TextMeshProUGUI paused = kit.Text(root, "Pausado", "Pausado", kit.Bold, 14f, theme.Warning, TextAlignmentOptions.Center, 40f, upperCase: true);
+            HudKit.Place(paused.rectTransform, BottomRight, BottomRight, new Vector2(-36f, 157f), new Vector2(120f, 37f));
 
             Set(view, "clock", refs.Clock);
             Set(view, "infoRoot", info.gameObject);
@@ -498,25 +604,145 @@ namespace Reclaim.EditorTools
             return view;
         }
 
+        private const float DockBottom = 28f;
+        private const float DockHeight = 124f;
+        private const float CardsBottom = DockBottom + DockHeight + 16f;
+
+        /// <summary>Um botão redondo da doca, na ordem do Figma.</summary>
+        private sealed class DockSlotSpec
+        {
+            public string Label;
+            public string Icon;
+            public string Hotkey;
+            public float X;
+            public BuildDockView.SlotKind Kind;
+            public BuildingCategory[] Categories = new BuildingCategory[0];
+            public bool OpensResearch;
+        }
+
         private static void BuildDock(HudKit kit, RectTransform root, SceneRefs refs, List<BuildingData> buildings)
         {
-            RectTransform dock = HudKit.Place(HudKit.Rect("Doca de construção", root), BottomCenter, BottomCenter, new Vector2(0f, Margin), new Vector2(0f, 186f));
-            HudKit.Row(dock.gameObject, 8f, TextAnchor.LowerCenter, controlWidth: false);
-            HudKit.Fit(dock.gameObject, true, false);
+            RectTransform dock = HudKit.Place(HudKit.Rect("Doca de construção", root), BottomCenter, BottomCenter, new Vector2(0f, DockBottom), new Vector2(924f, DockHeight));
             BuildDockView view = dock.gameObject.AddComponent<BuildDockView>();
 
-            BuildCardView template = BuildCard(kit, dock);
+            // Cartões abertos ficam numa fileira acima da doca.
+            RectTransform cards = HudKit.Place(HudKit.Rect("Cartões de construção", root), BottomCenter, BottomCenter, new Vector2(0f, CardsBottom), new Vector2(0f, 186f));
+            HudKit.Row(cards.gameObject, 8f, TextAnchor.LowerCenter, controlWidth: false);
+            HudKit.Fit(cards.gameObject, true, false);
+            BuildCardView template = BuildCard(kit, cards);
+
+            DiamondButton(kit, dock, "Demolir", "acao_demolir", 0f, false);
+            Button undo = DiamondButton(kit, dock, "Desfazer", "acao_desfazer", 62f, true);
+            DiamondButton(kit, dock, "Sobreposições", "acao_sobreposicoes", 822f, false);
+            DiamondButton(kit, dock, "Menu", "acao_menu", 884f, false);
+            QuickActionButton(kit, dock);
+
+            // Os 8 tipos de construção do jogo cabem nos 6 grupos do Figma. Defesa ainda não tem construção.
+            var specs = new[]
+            {
+                new DockSlotSpec { Label = "Estradas", Icon = "construcao_estrada", Hotkey = "Z", X = 124f, Kind = BuildDockView.SlotKind.Road },
+                new DockSlotSpec { Label = "Moradia", Icon = "construcao_moradia", Hotkey = "X", X = 216f, Categories = new[] { BuildingCategory.Housing, BuildingCategory.Decoration } },
+                new DockSlotSpec { Label = "Produção", Icon = "construcao_producao", Hotkey = "C", X = 308f, Categories = new[] { BuildingCategory.Production, BuildingCategory.Energy } },
+                new DockSlotSpec { Label = "Armazém", Icon = "construcao_armazem", Hotkey = "V", X = 546f, Categories = new[] { BuildingCategory.Logistics, BuildingCategory.Commerce } },
+                new DockSlotSpec { Label = "Defesa", Icon = "status_defesa", Hotkey = "B", X = 638f },
+                new DockSlotSpec { Label = "Ciência", Icon = "construcao_ciencia", Hotkey = "N", X = 730f, Categories = new[] { BuildingCategory.Education, BuildingCategory.Health }, OpensResearch = true }
+            };
+
+            var serialized = new SerializedObject(view);
+            SerializedProperty slots = serialized.FindProperty("slots");
+            slots.arraySize = specs.Length;
+            for (int i = 0; i < specs.Length; i++)
+            {
+                DockSlotSpec spec = specs[i];
+                CategoryButton(kit, dock, spec, out Button button, out Image ring, out Image icon, out TMP_Text label);
+
+                SerializedProperty slot = slots.GetArrayElementAtIndex(i);
+                slot.FindPropertyRelative("Kind").enumValueIndex = (int)spec.Kind;
+                slot.FindPropertyRelative("OpensResearch").boolValue = spec.OpensResearch;
+                SerializedProperty categories = slot.FindPropertyRelative("Categories");
+                categories.arraySize = spec.Categories.Length;
+                for (int c = 0; c < spec.Categories.Length; c++)
+                {
+                    categories.GetArrayElementAtIndex(c).intValue = (int)spec.Categories[c];
+                }
+
+                slot.FindPropertyRelative("Button").objectReferenceValue = button;
+                slot.FindPropertyRelative("Ring").objectReferenceValue = ring;
+                slot.FindPropertyRelative("Icon").objectReferenceValue = icon;
+                slot.FindPropertyRelative("Label").objectReferenceValue = label;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
 
             Set(view, "simulation", refs.Simulation);
             Set(view, "buildingSystem", refs.Buildings);
             Set(view, "toolModeController", refs.Tools);
             Set(view, "buildHudController", refs.BuildHud);
             Set(view, "cardTemplate", template);
-            Set(view, "cardsParent", dock);
+            Set(view, "cardsParent", cards);
             SetArray(view, "buildings", buildings.ToArray());
             Set(view, "fallbackArt", kit.Icon("acao_martelo"));
             Set(view, "roadArt", kit.Icon("construcao_estrada"));
+            Set(view, "undoButton", undo);
             template.gameObject.SetActive(false);
+        }
+
+        /// <summary>Botão redondo 70×90: anel, ícone, rótulo embaixo e o selo do atalho no canto.</summary>
+        private static void CategoryButton(HudKit kit, RectTransform dock, DockSlotSpec spec, out Button button, out Image ring, out Image icon, out TMP_Text label)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform frame = HudKit.Place(HudKit.Rect(spec.Label, dock), TopLeft, TopLeft, new Vector2(spec.X, -17f), new Vector2(70f, 90f));
+
+            ring = Disc(kit, frame, "Anel", 70f, theme.TextTertiary);
+            HudKit.Place(ring.rectTransform, TopCenter, TopCenter, Vector2.zero, new Vector2(70f, 70f));
+            ring.raycastTarget = true;
+            Image inside = Disc(kit, ring.transform, "Fundo", 64f, theme.Panel);
+            icon = kit.Image(inside.transform, "Ícone", kit.Icon(spec.Icon), theme.TextPrimary);
+            HudKit.Place(icon.rectTransform, Center, Center, Vector2.zero, new Vector2(33.6f, 33.6f));
+
+            button = ring.gameObject.AddComponent<Button>();
+            button.targetGraphic = inside;
+            // Desligado, o fundo fica igual; quem apaga é o ícone (BuildDockView). O padrão deixaria o fundo meio transparente.
+            ColorBlock colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+
+            label = kit.Text(frame, "Rótulo", spec.Label, kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.Center, 8f, upperCase: true);
+            HudKit.Place(label.rectTransform, BottomCenter, BottomCenter, Vector2.zero, new Vector2(90f, 14f));
+
+            Image badge = kit.Image(frame, "Atalho", null, theme.PanelSunken);
+            HudKit.Place(badge.rectTransform, TopLeft, TopLeft, new Vector2(56f, 6f), new Vector2(17f, 17f));
+            kit.Border(badge.transform, theme.Border);
+            TextMeshProUGUI key = kit.Text(badge.transform, "Tecla", spec.Hotkey, kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.Center);
+            HudKit.Stretch(key.rectTransform);
+        }
+
+        /// <summary>Losango 40×40 com ícone escuro. Sem ação no jogo, fica desligado (apagado).</summary>
+        private static Button DiamondButton(HudKit kit, RectTransform dock, string name, string iconName, float x, bool interactable)
+        {
+            HudTheme theme = kit.Theme;
+            Image diamond = kit.Image(dock, name, kit.Shape("LosangoCheio"), theme.TextTertiary, raycast: true);
+            diamond.preserveAspect = false;
+            HudKit.Place(diamond.rectTransform, TopLeft, TopLeft, new Vector2(x, -42f), new Vector2(40f, 40f));
+            Image icon = kit.Image(diamond.transform, "Ícone", kit.Icon(iconName), theme.TextInverse);
+            HudKit.Place(icon.rectTransform, Center, Center, Vector2.zero, new Vector2(18f, 18f));
+
+            Button button = diamond.gameObject.AddComponent<Button>();
+            button.targetGraphic = diamond;
+            button.interactable = interactable;
+            return button;
+        }
+
+        /// <summary>Círculo central "Ação rápida" (habilidade ativa do líder, ainda sem ação no jogo).</summary>
+        private static void QuickActionButton(HudKit kit, RectTransform dock)
+        {
+            HudTheme theme = kit.Theme;
+            Image ring = Disc(kit, dock, "Ação rápida", 124f, theme.TextPrimary);
+            HudKit.Place(ring.rectTransform, TopLeft, TopLeft, new Vector2(400f, 0f), new Vector2(124f, 124f));
+            Image inside = Disc(kit, ring.transform, "Fundo", 116f, theme.Panel);
+            TextMeshProUGUI text = kit.Text(inside.transform, "Texto", "Ação\nrápida", kit.ExtraBold, 18f, theme.TextPrimary, TextAlignmentOptions.Center, 10f, upperCase: true);
+            text.lineSpacing = -20f;
+            HudKit.Stretch(text.rectTransform);
         }
 
         private static BuildCardView BuildCard(HudKit kit, Transform parent)

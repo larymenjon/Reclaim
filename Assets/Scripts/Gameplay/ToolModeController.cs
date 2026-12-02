@@ -131,6 +131,9 @@ namespace Reclaim.Gameplay
             SetMode(GameMode.None);
         }
 
+        /// <summary>Desfaz a última construção posicionada (o mesmo que a tecla de desfazer). Usado pelo botão Desfazer da doca.</summary>
+        public void UndoLast() => HandleUndoPressed();
+
         private void HandleUndoPressed()
         {
             if (CurrentMode != GameMode.Road)

@@ -187,7 +187,8 @@ namespace Reclaim.EditorTools
             tmp.characterSpacing = letterSpacing;
             tmp.fontStyle = upperCase ? FontStyles.UpperCase : FontStyles.Normal;
             tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            // Ellipsis some com o texto inteiro quando a altura fica menor que a linha; texto de uma linha transborda.
+            tmp.overflowMode = wrap ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
             tmp.raycastTarget = false;
             tmp.text = text;
             tmp.rectTransform.sizeDelta = new Vector2(100f, size * 1.25f);

@@ -12,26 +12,33 @@ using UnityEngine.UI;
 namespace Reclaim.UI.Hud
 {
     /// <summary>
-    /// Doca de construção no estilo Cities: Skylines 2. Embaixo, uma barra de abas por categoria
-    /// (Vias, Produção, Moradia, Armazenagem, Educação, Saúde, Comércio, Energia, Decoração) e a aba
-    /// Pesquisa. Clicar numa aba abre os cartões daquela categoria acima da barra; clicar de novo fecha.
+    /// "Doca" do Figma: botões redondos por grupo (Estradas, Moradia, Produção, Armazém, Defesa, Ciência),
+    /// o botão central de ação rápida e os losangos de ação (Demolir, Desfazer, Sobreposições, Menu).
+    /// Clicar num grupo abre os cartões daquelas construções acima da doca; clicar de novo fecha.
     /// As construções vêm do BuildingCatalog (Assets/Resources); sem ele, da lista montada pela HUD.
     /// Cartão bloqueado fica apagado e, ao clicar, a HUD avisa o que falta.
     /// </summary>
     public class BuildDockView : MonoBehaviour
     {
-        private const float TabBarHeight = 44f;
-        private const float TabSpacing = 6f;
-        private const float TabGap = 8f;
-
-        private sealed class Tab
+        public enum SlotKind
         {
-            public string Label;
-            public BuildingCategory Category;
-            public bool IsRoad;
-            public bool IsResearch;
-            public Image Background;
-            public TMP_Text Text;
+            Buildings = 0,
+            Road = 1
+        }
+
+        /// <summary>Um botão redondo da doca. Os componentes são ligados pelo construtor da HUD.</summary>
+        [System.Serializable]
+        public sealed class Slot
+        {
+            public SlotKind Kind;
+            [Tooltip("Categorias de construção que este botão mostra.")]
+            public BuildingCategory[] Categories = new BuildingCategory[0];
+            [Tooltip("Também abre o painel de pesquisa.")]
+            public bool OpensResearch;
+            public Button Button;
+            public Image Ring;
+            public Image Icon;
+            public TMP_Text Label;
         }
 
         [Header("Fonte de dados")]
@@ -53,15 +60,14 @@ namespace Reclaim.UI.Hud
         [SerializeField] private string roadName = "Estrada";
         [SerializeField] private Sprite roadArt;
 
-        [Header("Abas")]
-        [Tooltip("Começa com as abas fechadas (só a barra de categorias aparece).")]
-        [SerializeField] private bool startCollapsed = true;
+        [Header("Botões")]
+        [SerializeField] private Slot[] slots = new Slot[0];
+        [SerializeField] private Button undoButton;
 
         private readonly List<BuildingData> _catalog = new List<BuildingData>();
         private readonly List<BuildCardView> _buildingCards = new List<BuildCardView>();
-        private readonly List<Tab> _tabs = new List<Tab>();
         private BuildCardView _roadCard;
-        private Tab _openTab;
+        private Slot _openSlot;
         private bool _isDirty = true;
 
         private ResourceStock Stock => simulation.Resources;
@@ -82,8 +88,8 @@ namespace Reclaim.UI.Hud
         {
             LoadCatalog();
             CreateCards();
-            CreateTabBar();
-            OpenTab(startCollapsed ? null : FirstBuildingTab());
+            BindSlots();
+            OpenSlot(null);
             _isDirty = true;
         }
 
@@ -183,7 +189,7 @@ namespace Reclaim.UI.Hud
                 _roadCard.SetState(roadSelected ? BuildCardState.Selected : BuildCardState.Available, Stock);
             }
 
-            RefreshTabColors();
+            RefreshSlotColors();
         }
 
         private void ToggleBuilding(BuildingData data)
@@ -212,149 +218,90 @@ namespace Reclaim.UI.Hud
             }
         }
 
-        // ---------- Abas ----------
+        // ---------- Botões redondos ----------
 
-        /// <summary>Barra de abas criada por código embaixo da doca; a doca sobe para dar lugar a ela.</summary>
-        private void CreateTabBar()
+        private void BindSlots()
         {
-            RectTransform dock = (RectTransform)transform;
-            RectTransform bar = new GameObject("Abas de construção", typeof(RectTransform)).GetComponent<RectTransform>();
-            bar.SetParent(dock.parent, false);
-            bar.anchorMin = dock.anchorMin;
-            bar.anchorMax = dock.anchorMax;
-            bar.pivot = new Vector2(0.5f, 0f);
-            bar.anchoredPosition = new Vector2(dock.anchoredPosition.x, dock.anchoredPosition.y);
-            bar.sizeDelta = new Vector2(0f, TabBarHeight);
-            HorizontalLayoutGroup layout = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = TabSpacing;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = true;
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            ContentSizeFitter fitter = bar.gameObject.AddComponent<ContentSizeFitter>();
-            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            dock.anchoredPosition += new Vector2(0f, TabBarHeight + TabGap);
-
-            if (includeRoad)
+            for (int i = 0; i < slots.Length; i++)
             {
-                AddTab(bar, new Tab { Label = "Vias", IsRoad = true });
-            }
-
-            foreach (BuildingCategory category in System.Enum.GetValues(typeof(BuildingCategory)))
-            {
-                if (HasCategory(category))
+                Slot slot = slots[i];
+                if (slot.Button != null)
                 {
-                    AddTab(bar, new Tab { Label = BuildingCategoryNames.Display(category), Category = category });
+                    slot.Button.onClick.AddListener(() => HandleSlotClicked(slot));
                 }
             }
 
-            AddTab(bar, new Tab { Label = "Pesquisa", IsResearch = true });
-        }
-
-        private void AddTab(RectTransform bar, Tab tab)
-        {
-            HudTheme theme = cardTemplate.Theme;
-            GameObject go = new GameObject("Aba " + tab.Label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-            go.transform.SetParent(bar, false);
-            tab.Background = go.GetComponent<Image>();
-            tab.Background.color = theme.Panel;
-            go.GetComponent<Button>().targetGraphic = tab.Background;
-            go.GetComponent<Button>().onClick.AddListener(() => HandleTabClicked(tab));
-            LayoutElement element = go.GetComponent<LayoutElement>();
-            element.minWidth = 118f;
-            element.preferredWidth = 118f;
-
-            GameObject textObject = new GameObject("Texto", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textObject.transform.SetParent(go.transform, false);
-            RectTransform textRect = (RectTransform)textObject.transform;
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-            tab.Text = textObject.GetComponent<TextMeshProUGUI>();
-            if (cardTemplate.Font != null)
+            if (undoButton != null)
             {
-                tab.Text.font = cardTemplate.Font;
+                undoButton.onClick.AddListener(toolModeController.UndoLast);
             }
-
-            tab.Text.text = tab.Label.ToUpperInvariant();
-            tab.Text.fontSize = 17f;
-            tab.Text.fontStyle = FontStyles.Bold;
-            tab.Text.alignment = TextAlignmentOptions.Center;
-            tab.Text.raycastTarget = false;
-            _tabs.Add(tab);
         }
 
-        private void HandleTabClicked(Tab tab)
+        private void HandleSlotClicked(Slot slot)
         {
-            if (tab.IsResearch)
+            if (slot.OpensResearch)
             {
                 ResearchPanel panel = FindAnyObjectByType<ResearchPanel>();
                 if (panel != null)
                 {
                     panel.Toggle();
                 }
-
-                return;
             }
 
-            OpenTab(_openTab == tab ? null : tab);
+            OpenSlot(_openSlot == slot ? null : slot);
         }
 
-        private void OpenTab(Tab tab)
+        private void OpenSlot(Slot slot)
         {
-            _openTab = tab;
+            _openSlot = slot;
             for (int i = 0; i < _catalog.Count; i++)
             {
-                _buildingCards[i].gameObject.SetActive(tab != null && !tab.IsRoad && _catalog[i].Category == tab.Category);
+                _buildingCards[i].gameObject.SetActive(slot != null && slot.Kind == SlotKind.Buildings && Contains(slot, _catalog[i].Category));
             }
 
             if (_roadCard != null)
             {
-                _roadCard.gameObject.SetActive(tab != null && tab.IsRoad);
+                _roadCard.gameObject.SetActive(slot != null && slot.Kind == SlotKind.Road);
             }
 
-            RefreshTabColors();
+            RefreshSlotColors();
         }
 
-        private void RefreshTabColors()
+        private void RefreshSlotColors()
         {
             HudTheme theme = cardTemplate.Theme;
-            for (int i = 0; i < _tabs.Count; i++)
+            for (int i = 0; i < slots.Length; i++)
             {
-                Tab tab = _tabs[i];
-                bool open = tab == _openTab;
-                tab.Background.color = open ? theme.Selected : theme.Panel;
-                tab.Text.color = open ? theme.TextInverse : AllLocked(tab) ? theme.TextTertiary : theme.TextPrimary;
-            }
-        }
-
-        /// <summary>Categoria sem nenhuma construção liberada aparece apagada na barra.</summary>
-        private bool AllLocked(Tab tab)
-        {
-            if (tab.IsRoad || tab.IsResearch)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < _catalog.Count; i++)
-            {
-                if (_catalog[i].Category == tab.Category && buildingSystem.IsUnlocked(_catalog[i], out _))
+                Slot slot = slots[i];
+                bool open = slot == _openSlot;
+                bool empty = IsEmpty(slot);
+                if (slot.Ring != null)
                 {
-                    return false;
+                    slot.Ring.color = open ? theme.Selected : theme.TextTertiary;
+                }
+
+                if (slot.Icon != null)
+                {
+                    slot.Icon.color = empty || AllLocked(slot) ? theme.TextTertiary : theme.TextPrimary;
+                }
+
+                if (slot.Label != null)
+                {
+                    slot.Label.color = open ? theme.TextPrimary : theme.TextSecondary;
+                }
+
+                if (slot.Button != null)
+                {
+                    slot.Button.interactable = !empty;
                 }
             }
-
-            return true;
         }
 
-        private bool HasCategory(BuildingCategory category)
+        private static bool Contains(Slot slot, BuildingCategory category)
         {
-            for (int i = 0; i < _catalog.Count; i++)
+            for (int i = 0; i < slot.Categories.Length; i++)
             {
-                if (_catalog[i].Category == category)
+                if (slot.Categories[i] == category)
                 {
                     return true;
                 }
@@ -363,17 +310,47 @@ namespace Reclaim.UI.Hud
             return false;
         }
 
-        private Tab FirstBuildingTab()
+        /// <summary>Botão sem nenhuma construção (nem pesquisa) fica apagado e não clica.</summary>
+        private bool IsEmpty(Slot slot)
         {
-            for (int i = 0; i < _tabs.Count; i++)
+            if (slot.Kind == SlotKind.Road)
             {
-                if (!_tabs[i].IsRoad && !_tabs[i].IsResearch)
+                return !includeRoad;
+            }
+
+            if (slot.OpensResearch)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _catalog.Count; i++)
+            {
+                if (Contains(slot, _catalog[i].Category))
                 {
-                    return _tabs[i];
+                    return false;
                 }
             }
 
-            return null;
+            return true;
+        }
+
+        /// <summary>Grupo sem nenhuma construção liberada aparece com o ícone apagado.</summary>
+        private bool AllLocked(Slot slot)
+        {
+            if (slot.Kind == SlotKind.Road || slot.OpensResearch)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _catalog.Count; i++)
+            {
+                if (Contains(slot, _catalog[i].Category) && buildingSystem.IsUnlocked(_catalog[i], out _))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }
