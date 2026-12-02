@@ -26,6 +26,10 @@ namespace Reclaim.Leaders
         [SerializeField] private string dilemmaName;
         [SerializeField, TextArea(2, 3)] private string dilemmaDescription;
 
+        [Header("Bônus e penalidades (texto do Novo jogo e do Resumo da partida)")]
+        [SerializeField] private string[] buffs = System.Array.Empty<string>();
+        [SerializeField] private string[] debuffs = System.Array.Empty<string>();
+
         [Header("Modificadores (ainda não aplicados na simulação do alpha)")]
         [SerializeField] private float foodEfficiency = 1f;
         [SerializeField] private float explorationSpeed = 1f;
@@ -44,6 +48,8 @@ namespace Reclaim.Leaders
         public float ActiveCooldownDays => activeCooldownDays;
         public string DilemmaName => dilemmaName;
         public string DilemmaDescription => dilemmaDescription;
+        public string[] Buffs => buffs;
+        public string[] Debuffs => debuffs;
         public float FoodEfficiency => foodEfficiency;
         public float ExplorationSpeed => explorationSpeed;
         public int StartingScrap => startingScrap;

@@ -359,6 +359,15 @@ As views só exibem dados da `ColonySimulation`, do `BuildingSystem` e do `ToolM
 
 Fora desta entrega: Painel do líder (as habilidades ainda não têm efeito na simulação, então o painel seria um botão sem função), estado Bloqueado do cartão de construção (não existe pesquisa no alpha) e o clique da notificação levando a câmera ao local (as notificações ainda não carregam posição; hoje o clique só fecha).
 
+O menu principal e o Novo jogo seguem o mesmo esquema, cada um com uma ferramenta que monta o Canvas na cena aberta e desliga o Canvas antigo sem apagá-lo:
+
+| Tela do Figma | Menu da ferramenta | Cena | Scripts |
+|---|---|---|---|
+| 01 · Menu | Reclaim > Criar menu principal do redesign | Menu | `MainMenuView`, `MenuItemView` (ações no `MenuManager`) |
+| 02a a 02d · Novo jogo | Reclaim > Criar Novo jogo do redesign | NewGameSetup | `NewGameWizard`, `NewGameViews`, `NewGameOptions` (navegação no `NewGameSetupManager`) |
+
+No menu, Continuar e Carregar ficam desabilitados enquanto o save em arquivo não existir; Opções e Créditos ficam desabilitados até as telas 05 entrarem. No Novo jogo, os textos e números dos mapas e das dificuldades ficam no componente `NewGameWizard` e podem ser ajustados no Inspector. O risco de cada mapa (Vale 0, Lago 1, Terras 2), os nomes dos níveis de risco e os bônus e penalidades dos líderes (campo novo em `LeaderData`, preenchido só para a Aris, conforme o Figma) são pontos de partida, ainda não aplicados na simulação.
+
 ### 14.2 Doca de construção com abas
 
 Inspirada no Cities: Skylines 2: na base da tela, uma barra de abas (Vias, Produção, Moradia, Armazenagem, Educação, Saúde, Comércio, Energia, Decoração e Pesquisa). Clicar numa aba abre os cartões daquela categoria acima da barra; clicar de novo fecha. Categoria sem nada liberado aparece apagada. A categoria de cada construção vem do `BuildingData`, e a lista e a ordem vêm do `BuildingCatalog`.
@@ -408,7 +417,7 @@ Música melancólica com esperança, uma camada para o dia e outra para a noite 
 | A1 · Arquitetura | Uma simulação, uma economia, dados em assets, migração para 6.6 | Cena configurada pelo menu, HUD lendo a simulação | Pronto nesta revisão |
 | A2 · HUD do redesign | Barra superior, calendário, velocidade, dia e noite, estação, cartão de evento, avisos | Telas do Figma funcionando no jogo | Em validação no Editor (ver 14.1) |
 | A3 · Clima e escassez | Moradia, desabrigados, aquecimento com combustível, poço e horta com trabalhadores | Primeiro inverno vencível só com planejamento | Depois do A2 |
-| A2.1 · Novo Jogo do redesign | Telas de líder, mapa, bandeira e nome conforme o Figma | Fluxo de Novo Jogo com o visual novo | Depois do A2 |
+| A2.1 · Menu e Novo Jogo do redesign | Menu principal e telas de líder, colônia, mapa e dificuldade conforme o Figma | Fluxo do menu ao jogo com o visual novo | Em validação no Editor (ver 14.1) |
 | A4 · Eventos | Os 7 eventos da seção 10.1 e os dilemas dos líderes | Partida de 2 anos com eventos variados | Depois do A3 |
 | A5 · Líderes e Novo Jogo | Efeitos das habilidades, mapas com clima próprio, dificuldade | Escolhas do Novo Jogo mudam a partida | Depois do A4 |
 | A6 · Save | Save e load em arquivo JSON com versão | Fechar e voltar sem perder estado | Depois do A5 |

@@ -16,9 +16,9 @@ RECLAIM é um city builder de sobrevivência pós-apocalíptico em que cada esco
 
 Funciona hoje: construção em grid com estágios de obra feitos por construtores e desfazer, moradores com IA por prioridade (trabalho, refeição, frio, sono, doença, luto, greve, migração), obras com transporte de material, imigração por casa livre, pesquisa com escola e laboratório, doca de construção com abas, estradas com curva, floresta com corte automático, famílias com fome, saúde, moral, doença, nascimento e morte, clima por estação, esperança coletiva, diretor de eventos com dilemas, fluxo de Intro, Menu, Novo Jogo e Loading.
 
-HUD do redesign do Figma: montada pelo menu **Reclaim > Criar HUD do redesign** (detalhes no GDD, seção 14.1).
+Telas do redesign do Figma: HUD (**Reclaim > Criar HUD do redesign**, na cena Game), menu principal (**Reclaim > Criar menu principal do redesign**, na cena Menu) e Novo jogo (**Reclaim > Criar Novo jogo do redesign**, na cena NewGameSetup). Detalhes no GDD, seção 14.1.
 
-Em desenvolvimento: telas de Novo Jogo do redesign, moradia e aquecimento, produção com poço e horta, conteúdo de eventos.
+Em desenvolvimento: telas de pausa, opções, painéis de gestão e fim de partida do redesign, moradia e aquecimento, produção com poço e horta, conteúdo de eventos.
 
 O plano completo está no [GDD](docs/GDD.md). A IA dos moradores e os cenários de teste estão em [docs/IA_NPCS.md](docs/IA_NPCS.md).
 
