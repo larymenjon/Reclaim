@@ -88,6 +88,12 @@ namespace Reclaim.Road
 
         private void ApplySettings()
         {
+            // O RoadBuilderSystem chama Initialize no Awake dele, que pode rodar antes do Awake daqui.
+            if (_line == null)
+                _line = GetComponent<LineRenderer>();
+            if (settings == null)
+                return;
+
             _line.useWorldSpace     = true;
             _line.startWidth        = settings.PreviewWidth;
             _line.endWidth          = settings.PreviewWidth;

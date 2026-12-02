@@ -19,6 +19,7 @@ namespace Reclaim.Flow
         private const string FlagBackgroundIndexKey = Prefix + "flag_background";
         private const string FlagSymbolColorIndexKey = Prefix + "flag_symbol_color";
         private const string FlagSymbolIndexKey = Prefix + "flag_symbol";
+        private const string FlagDesignKey = Prefix + "flag_design";
         private const string SandboxKey = Prefix + "sandbox";
 
         public static int GetLeaderIndex(int fallback) => PlayerPrefs.GetInt(LeaderIndexKey, fallback);
@@ -56,6 +57,13 @@ namespace Reclaim.Flow
         {
             get => PlayerPrefs.GetInt(FlagSymbolIndexKey, 0);
             set => PlayerPrefs.SetInt(FlagSymbolIndexKey, Mathf.Max(0, value));
+        }
+
+        /// <summary>Bandeira completa (formato, padrão, cores e símbolos) em texto. Vazio se nunca foi montada.</summary>
+        public static string FlagDesign
+        {
+            get => PlayerPrefs.GetString(FlagDesignKey, string.Empty);
+            set => PlayerPrefs.SetString(FlagDesignKey, value ?? string.Empty);
         }
 
         public static bool Sandbox

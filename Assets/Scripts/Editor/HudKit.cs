@@ -15,6 +15,7 @@ namespace Reclaim.EditorTools
         public const string RedesignFolder = "Assets/UI/Redesign";
         public const string IconFolder = RedesignFolder + "/Icones";
         public const string ShapeFolder = RedesignFolder + "/Formas";
+        public const string FlagSymbolFolder = RedesignFolder + "/Bandeira/Simbolos";
         public const string FontFolder = RedesignFolder + "/Fontes";
         private const string SourceFontFolder = "Assets/UI/Fonts";
         private const string ThemePath = "Assets/Data/Config/HudTema.asset";
@@ -83,7 +84,8 @@ namespace Reclaim.EditorTools
                     continue;
                 }
 
-                bool isIcon = path.StartsWith(IconFolder);
+                // Ícones encolhem bastante na tela; com mipmap o traço fino não serrilha.
+                bool isIcon = path.StartsWith(IconFolder) || path.StartsWith(FlagSymbolFolder);
                 Vector4 border = BorderFor(path);
                 bool needsReimport = importer.textureType != TextureImporterType.Sprite
                     || importer.spriteImportMode != SpriteImportMode.Single

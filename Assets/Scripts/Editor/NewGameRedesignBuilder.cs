@@ -22,7 +22,12 @@ namespace Reclaim.EditorTools
         private const float PortraitAspect = 280f / 370f;
         private const float MapArtAspect = 1.5f;
         private const int ThumbnailCount = 7;
-        private const int FlagOptionCount = 5;
+        private const float FlagPreviewWidth = 400f;
+        private const float FieldsWidth = 640f;
+        private const float PaletteSwatch = 40f;
+        private const float SymbolCell = 44f;
+        private const int SymbolColumns = 12;
+        private static readonly Vector2 ThumbSize = new Vector2(64f, 48f);
 
         [MenuItem("Reclaim/Criar Novo Jogo do redesign")]
         public static void Build()
@@ -41,7 +46,7 @@ namespace Reclaim.EditorTools
             NewGameStepView[] steps =
             {
                 BuildLeaderStep(kit, content),
-                BuildColonyStep(kit, content),
+                BuildColonyStep(kit, content, catalog),
                 BuildMapStep(kit, content),
                 BuildDifficultyStep(kit, content)
             };
@@ -173,7 +178,7 @@ namespace Reclaim.EditorTools
 
             RectTransform colony = HudKit.Rect("Colônia", panel);
             HudKit.Row(colony.gameObject, 16f, TextAnchor.MiddleLeft, null, controlWidth: true, controlHeight: true);
-            FlagView flag = Flag(kit, colony, 96f, 64f, 27f, 44f);
+            FlagView flag = Flag(kit, colony, 96f, 64f, 144);
             RectTransform names = HudKit.Rect("Nome", colony);
             HudKit.Column(names.gameObject, 2f, TextAnchor.UpperLeft);
             TextMeshProUGUI colonyName = kit.Text(names, "Colônia", "Nova Cidade", kit.ExtraBold, 34f, kit.Theme.TextPrimary,
@@ -253,22 +258,40 @@ namespace Reclaim.EditorTools
             Wire(view, ("tagTemplate", tag), ("tagContainer", tags));
         }
 
-        private static FlagView Flag(HudKit kit, RectTransform parent, float width, float height, float symbolSize, float symbolCenterX)
+        /// <summary>Tecido pintado em textura pelo FlagView e uma imagem por posição de símbolo.</summary>
+        private static FlagView Flag(HudKit kit, RectTransform parent, float width, float height, int textureWidth)
         {
             RectTransform rect = HudKit.Rect("Bandeira", parent);
             HudKit.FixedSize(rect.gameObject, width, height);
-            Image cloth = kit.Image(rect, "Tecido", kit.Shape("Bandeira"), kit.Theme.Accent);
-            cloth.preserveAspect = false;
-            HudKit.Stretch(cloth.rectTransform);
+            RawImage cloth = Raw(HudKit.Stretch(HudKit.Rect("Tecido", rect)));
 
-            Image symbol = kit.Image(rect, "Símbolo", kit.Icon("recurso_sucata"), kit.Theme.TextPrimary);
-            symbol.preserveAspect = true;
-            HudKit.Place(symbol.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(symbolCenterX, 0f),
-                new Vector2(symbolSize, symbolSize));
+            var symbols = new Object[FlagDesign.MaxSymbols];
+            for (int i = 0; i < symbols.Length; i++)
+            {
+                Image symbol = kit.Image(rect, $"Símbolo {i + 1}", null, Color.white);
+                symbol.preserveAspect = true;
+                symbols[i] = symbol;
+            }
 
             FlagView view = rect.gameObject.AddComponent<FlagView>();
-            Wire(view, ("cloth", cloth), ("symbol", symbol));
+            Wire(view, ("cloth", cloth));
+            SetInt(view, "textureWidth", textureWidth);
+            WireArray(view, "symbols", symbols);
             return view;
+        }
+
+        private static RawImage Raw(RectTransform rect)
+        {
+            RawImage image = rect.gameObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void SetInt(Object target, string path, int value)
+        {
+            var serialized = new SerializedObject(target);
+            serialized.FindProperty(path).intValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------- Passos ----------
@@ -436,45 +459,74 @@ namespace Reclaim.EditorTools
 
         // 02b · Colônia
 
-        private static NewGameStepView BuildColonyStep(HudKit kit, RectTransform content)
+        private static NewGameStepView BuildColonyStep(HudKit kit, RectTransform content, NewGameCatalog catalog)
         {
             RectTransform step = StepRoot("02b · Colônia", content);
             ColonyStepView view = step.gameObject.AddComponent<ColonyStepView>();
-            TitleGroup(kit, step, "Nomeie a colônia", "O nome vai para a placa no topo da HUD, para o save e para os eventos.");
+            TitleGroup(kit, step, "Nomeie a colônia e erga a bandeira",
+                "O nome vai para a placa no topo da HUD, para o save e para os eventos. A bandeira é toda sua.");
 
             RectTransform row = HudKit.Rect("Bandeira e campos", step);
             row.sizeDelta = new Vector2(ContentWidth, 0f);
             HudKit.Row(row.gameObject, 64f, TextAnchor.UpperLeft, null, controlWidth: true, controlHeight: true);
-            FlagView flag = Flag(kit, row, 326.4f, 217.6f, 91.8f, 149.6f);
 
+            // Coluna da esquerda: prévia, formato e padrão.
+            RectTransform left = HudKit.Rect("Prévia", row);
+            HudKit.FixedSize(left.gameObject, FlagPreviewWidth, -1f, flexibleWidth: 0f);
+            HudKit.Column(left.gameObject, 24f, TextAnchor.UpperLeft);
+            FlagView flag = Flag(kit, left, FlagPreviewWidth, FlagPreviewWidth / FlagPatterns.Aspect, 480);
+
+            RectTransform shapes = Grid(Group(kit, left, "Formato"), "Opções", ThumbSize, 10f, 5);
+            RectTransform patterns = Grid(Group(kit, left, "Padrão"), "Opções", ThumbSize, 10f, 5);
+            ThumbOptions(kit, shapes, System.Enum.GetNames(typeof(FlagShape)).Length, FlagPatterns.ShapeNames,
+                out Object[] shapeOptions, out Object[] shapeThumbs);
+            ThumbOptions(kit, patterns, System.Enum.GetNames(typeof(FlagPattern)).Length, FlagPatterns.PatternNames,
+                out Object[] patternOptions, out Object[] patternThumbs);
+
+            // Coluna da direita: nome, cores dos campos e símbolos.
             RectTransform fields = HudKit.Rect("Campos", row);
-            HudKit.FixedSize(fields.gameObject, 520f, -1f);
-            HudKit.Column(fields.gameObject, 32f, TextAnchor.UpperLeft);
+            HudKit.FixedSize(fields.gameObject, FieldsWidth, -1f, flexibleWidth: 0f);
+            HudKit.Column(fields.gameObject, 28f, TextAnchor.UpperLeft);
 
             RectTransform nameField = HudKit.Rect("Campo de texto", fields);
             HudKit.Column(nameField.gameObject, 8f, TextAnchor.UpperLeft);
             Label(kit, nameField, "Rótulo", "Nome da colônia", kit.Theme.TextTertiary);
             TMP_InputField input = InputField(kit, nameField);
 
-            OptionGroup(kit, fields, "Cor", out RectTransform colorRow);
-            OptionGroup(kit, fields, "Símbolo", out RectTransform symbolRow);
-            var colors = new Object[FlagOptionCount];
-            var fills = new Object[FlagOptionCount];
-            var symbols = new Object[FlagOptionCount];
-            var icons = new Object[FlagOptionCount];
-            for (int i = 0; i < FlagOptionCount; i++)
+            RectTransform colors = Group(kit, fields, "Cores");
+            Tabs(kit, colors, FlagDesign.MaxFields, i => $"Campo {i + 1}", out Object[] fieldTabs, out Object[] fieldLabels);
+            Palette(kit, colors, "Paleta", catalog.FlagColorCount, out Object[] fieldColors, out Object[] fieldFills);
+
+            RectTransform symbolsGroup = Group(kit, fields, "Símbolos");
+            Tabs(kit, symbolsGroup, FlagDesign.MaxSymbols, i => $"Símbolo {i + 1}", out Object[] slotTabs, out _);
+            SmallLabel(kit, symbolsGroup, "Rótulo da cor", "Cor do símbolo", kit.Theme.TextTertiary);
+            Palette(kit, symbolsGroup, "Cor do símbolo", catalog.FlagColorCount, out Object[] symbolColors, out Object[] symbolFills);
+            SmallLabel(kit, symbolsGroup, "Rótulo do ícone", "Ícone", kit.Theme.TextTertiary);
+            RectTransform icons = Grid(symbolsGroup, "Ícones", new Vector2(SymbolCell, SymbolCell), 8f, SymbolColumns);
+            int symbolOptionCount = catalog.FlagSymbolCount + 1;
+            var symbolOptions = new Object[symbolOptionCount];
+            var symbolIcons = new Object[symbolOptionCount];
+            symbolOptions[0] = NoSymbolOption(kit, icons);
+            for (int i = 1; i < symbolOptionCount; i++)
             {
-                colors[i] = Swatch(kit, colorRow, $"Cor {i + 1}", false, out Image fill);
-                fills[i] = fill;
-                symbols[i] = Swatch(kit, symbolRow, $"Símbolo {i + 1}", true, out Image icon);
-                icons[i] = icon;
+                symbolOptions[i] = Swatch(kit, icons, $"Símbolo {i}", SymbolCell, SymbolCell * 0.66f, out Image icon);
+                symbolIcons[i] = icon;
             }
 
             Wire(view, ("nameInput", input), ("flagPreview", flag));
-            WireArray(view, "colorOptions", colors);
-            WireArray(view, "colorFills", fills);
-            WireArray(view, "symbolOptions", symbols);
-            WireArray(view, "symbolIcons", icons);
+            WireArray(view, "shapeOptions", shapeOptions);
+            WireArray(view, "shapeThumbnails", shapeThumbs);
+            WireArray(view, "patternOptions", patternOptions);
+            WireArray(view, "patternThumbnails", patternThumbs);
+            WireArray(view, "fieldTabs", fieldTabs);
+            WireArray(view, "fieldTabLabels", fieldLabels);
+            WireArray(view, "fieldColorOptions", fieldColors);
+            WireArray(view, "fieldColorFills", fieldFills);
+            WireArray(view, "slotTabs", slotTabs);
+            WireArray(view, "symbolColorOptions", symbolColors);
+            WireArray(view, "symbolColorFills", symbolFills);
+            WireArray(view, "symbolOptions", symbolOptions);
+            WireArray(view, "symbolIcons", symbolIcons);
             return view;
         }
 
@@ -513,29 +565,107 @@ namespace Reclaim.EditorTools
             return input;
         }
 
-        private static void OptionGroup(HudKit kit, RectTransform parent, string title, out RectTransform row)
+        /// <summary>Grupo com rótulo em cima; os filhos entram abaixo dele.</summary>
+        private static RectTransform Group(HudKit kit, RectTransform parent, string title)
         {
             RectTransform group = HudKit.Rect(title, parent);
             HudKit.Column(group.gameObject, 10f, TextAnchor.UpperLeft);
             Label(kit, group, "Rótulo", title, kit.Theme.TextTertiary);
-            row = HudKit.Rect("Opções", group);
-            HudKit.Row(row.gameObject, 12f, TextAnchor.MiddleLeft, null, controlWidth: true, controlHeight: true);
+            return group;
         }
 
-        /// <summary>Quadrado de 56 px de cor (o fundo é a cor) ou de símbolo (ícone no meio).</summary>
-        private static ChoiceCardView Swatch(HudKit kit, RectTransform parent, string name, bool withIcon, out Image content)
+        private static RectTransform Grid(RectTransform parent, string name, Vector2 cell, float spacing, int columns)
+        {
+            RectTransform grid = HudKit.Rect(name, parent);
+            GridLayoutGroup layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            layout.cellSize = cell;
+            layout.spacing = new Vector2(spacing, spacing);
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = columns;
+            return grid;
+        }
+
+        /// <summary>Opções de formato ou padrão: miniatura da bandeira pintada pelo ColonyStepView.</summary>
+        private static void ThumbOptions(HudKit kit, RectTransform parent, int count, string[] names, out Object[] options, out Object[] thumbs)
+        {
+            options = new Object[count];
+            thumbs = new Object[count];
+            for (int i = 0; i < count; i++)
+            {
+                RectTransform rect = HudKit.Rect($"{names[i]} {i + 1}", parent);
+                Image background = Background(kit, rect.gameObject, kit.Theme.PanelRaised);
+                RectTransform art = HudKit.Stretch(HudKit.Rect("Miniatura", rect));
+                art.offsetMin = new Vector2(8f, 8f);
+                art.offsetMax = new Vector2(-8f, -8f);
+                thumbs[i] = Raw(art);
+                Image normal = Border(kit, rect, "Borda1px_9s", kit.Theme.Border);
+                Image selected = Border(kit, rect, "Borda2px_9s", kit.Theme.Selected);
+                options[i] = Choice(rect.gameObject, background, normal, selected, null);
+            }
+        }
+
+        /// <summary>Abas que dizem qual campo ou símbolo a paleta está pintando.</summary>
+        private static void Tabs(HudKit kit, RectTransform parent, int count, System.Func<int, string> name,
+            out Object[] tabs, out Object[] labels)
+        {
+            RectTransform row = HudKit.Rect("Abas", parent);
+            HudKit.Row(row.gameObject, 8f, TextAnchor.MiddleLeft, null, controlWidth: true, controlHeight: true);
+            tabs = new Object[count];
+            labels = new Object[count];
+            for (int i = 0; i < count; i++)
+            {
+                RectTransform tab = HudKit.Rect(name(i), row);
+                HudKit.Row(tab.gameObject, 0f, TextAnchor.MiddleCenter, new RectOffset(16, 16, 8, 8), controlWidth: true, controlHeight: true);
+                Image background = Background(kit, tab.gameObject, kit.Theme.PanelRaised);
+                labels[i] = Label(kit, tab, "Texto", name(i), kit.Theme.TextPrimary, TextAlignmentOptions.Center);
+                Image normal = Border(kit, tab, "Borda1px_9s", kit.Theme.Border);
+                Image selected = Border(kit, tab, "Borda2px_9s", kit.Theme.Selected);
+                tabs[i] = Choice(tab.gameObject, background, normal, selected, null);
+            }
+        }
+
+        private static void Palette(HudKit kit, RectTransform parent, string name, int count, out Object[] options, out Object[] fills)
+        {
+            RectTransform row = HudKit.Rect(name, parent);
+            HudKit.Row(row.gameObject, 8f, TextAnchor.MiddleLeft, null, controlWidth: true, controlHeight: true);
+            options = new Object[count];
+            fills = new Object[count];
+            for (int i = 0; i < count; i++)
+            {
+                options[i] = Swatch(kit, row, $"Cor {i + 1}", PaletteSwatch, 0f, out Image fill);
+                fills[i] = fill;
+            }
+        }
+
+        /// <summary>Quadrado de cor (iconSize 0: o fundo é a cor) ou de símbolo (ícone claro no meio).</summary>
+        private static ChoiceCardView Swatch(HudKit kit, RectTransform parent, string name, float size, float iconSize, out Image content)
         {
             RectTransform rect = HudKit.Rect(name, parent);
-            HudKit.FixedSize(rect.gameObject, 56f, 56f);
+            HudKit.FixedSize(rect.gameObject, size, size);
+            bool withIcon = iconSize > 0f;
             Image background = Background(kit, rect.gameObject, withIcon ? kit.Theme.PanelRaised : Color.white);
             content = background;
             if (withIcon)
             {
                 content = kit.Image(rect, "Ícone", null, kit.Theme.TextPrimary);
                 content.preserveAspect = true;
-                HudKit.Place(content.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(31.2f, 31.2f));
+                HudKit.Place(content.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    new Vector2(iconSize, iconSize));
             }
 
+            Image normal = Border(kit, rect, "Borda1px_9s", kit.Theme.Border);
+            Image selected = Border(kit, rect, "Borda2px_9s", kit.Theme.Selected);
+            return Choice(rect.gameObject, background, normal, selected, null);
+        }
+
+        /// <summary>Primeira opção da grade de ícones: deixa a posição sem símbolo.</summary>
+        private static ChoiceCardView NoSymbolOption(HudKit kit, RectTransform parent)
+        {
+            RectTransform rect = HudKit.Rect("Sem símbolo", parent);
+            Image background = Background(kit, rect.gameObject, kit.Theme.PanelRaised);
+            TextMeshProUGUI text = SmallLabel(kit, rect, "Texto", "Sem", kit.Theme.TextTertiary);
+            text.alignment = TextAlignmentOptions.Center;
+            HudKit.Stretch(text.rectTransform);
             Image normal = Border(kit, rect, "Borda1px_9s", kit.Theme.Border);
             Image selected = Border(kit, rect, "Borda2px_9s", kit.Theme.Selected);
             return Choice(rect.gameObject, background, normal, selected, null);

@@ -14,11 +14,12 @@ namespace Reclaim.Flow
         [SerializeField] private NewGameMap[] maps;
         [SerializeField] private DifficultyDefinition[] difficulties;
 
-        [Header("Bandeira (Ferrugem, Musgo, Osso, Aço, Carvão no Figma)")]
+        [Header("Bandeira")]
+        [Tooltip("Paleta única: serve para os campos do tecido e para os símbolos.")]
         [SerializeField] private Color[] flagColors;
-        [Tooltip("Cor do símbolo para cada cor de fundo, na mesma posição.")]
-        [SerializeField] private Color[] flagSymbolColors;
         [SerializeField] private Sprite[] flagSymbols;
+        [Tooltip("Bandeira de quem nunca montou uma.")]
+        [SerializeField] private FlagDesign defaultFlag = new FlagDesign();
 
         [Header("Ícones de especialização, na ordem do enum LeaderSpecialization")]
         [SerializeField] private Sprite[] specializationIcons;
@@ -40,25 +41,36 @@ namespace Reclaim.Flow
         public LeaderData Leader(int index) => Pick(leaders, index);
         public NewGameMap Map(int index) => Pick(maps, index);
         public DifficultyDefinition Difficulty(int index) => Pick(difficulties, index);
-        public Color FlagColor(int index) => Pick(flagColors, index);
-        public Color FlagSymbolColor(int index) => Count(flagSymbolColors) > 0 ? Pick(flagSymbolColors, index) : Color.white;
-        public Sprite FlagSymbol(int index) => Pick(flagSymbols, index);
+        public Color FlagColor(int index) => Count(flagColors) > 0 ? Pick(flagColors, index) : Color.white;
+        public Sprite FlagSymbol(int index) => index < 0 ? null : Pick(flagSymbols, index);
+
+        /// <summary>Cópia da bandeira padrão, com os índices dentro do catálogo.</summary>
+        public FlagDesign DefaultFlag()
+        {
+            FlagDesign design = (defaultFlag ?? new FlagDesign()).Clone();
+            design.Clamp(FlagColorCount, FlagSymbolCount);
+            return design;
+        }
 
         public Sprite SpecializationIcon(LeaderSpecialization specialization) => Pick(specializationIcons, (int)specialization);
 
         public void Configure(LeaderData[] leaderList, NewGameMap[] mapList, DifficultyDefinition[] difficultyList,
-            Color[] colors, Color[] symbolColors, Sprite[] symbols, Sprite[] specializations, int leader, int map, int difficulty)
+            Sprite[] specializations, int leader, int map, int difficulty)
         {
             leaders = leaderList;
             maps = mapList;
             difficulties = difficultyList;
-            flagColors = colors;
-            flagSymbolColors = symbolColors;
-            flagSymbols = symbols;
             specializationIcons = specializations;
             defaultLeader = leader;
             defaultMap = map;
             defaultDifficulty = difficulty;
+        }
+
+        public void ConfigureFlag(Color[] colors, Sprite[] symbols, FlagDesign flag)
+        {
+            flagColors = colors;
+            flagSymbols = symbols;
+            defaultFlag = flag;
         }
 
         private static int Count<T>(T[] array) => array != null ? array.Length : 0;

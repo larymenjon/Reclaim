@@ -25,6 +25,8 @@ namespace Reclaim.EditorTools
             NewGameCatalog existing = AssetDatabase.LoadAssetAtPath<NewGameCatalog>(CatalogPath);
             if (existing != null)
             {
+                // A bandeira é refeita sempre: paleta e símbolos vêm do Figma, não de ajuste manual.
+                ConfigureFlag(kit, existing);
                 return existing;
             }
 
@@ -37,8 +39,8 @@ namespace Reclaim.EditorTools
             AddArisEffects(leaders[ArisIndex]);
 
             var catalog = ScriptableObject.CreateInstance<NewGameCatalog>();
-            catalog.Configure(leaders, CreateMaps(), CreateDifficulties(), FlagColors(kit), FlagSymbolColors(kit),
-                FlagSymbols(kit), SpecializationIcons(), ArisIndex, 0, 1);
+            catalog.Configure(leaders, CreateMaps(), CreateDifficulties(), SpecializationIcons(), ArisIndex, 0, 1);
+            ConfigureFlag(kit, catalog);
             AssetDatabase.CreateAsset(catalog, CatalogPath);
             AssetDatabase.SaveAssets();
             return catalog;
@@ -145,22 +147,59 @@ namespace Reclaim.EditorTools
             return difficulty;
         }
 
-        // Ferrugem, Musgo, Osso, Aço, Carvão.
+        private const string FlagSymbolFolder = HudKit.FlagSymbolFolder;
+        private const int WhiteIndex = 5;
+
+        private static void ConfigureFlag(HudKit kit, NewGameCatalog catalog)
+        {
+            var flag = new FlagDesign
+            {
+                Shape = FlagShape.Retangulo,
+                Pattern = FlagPattern.Lisa,
+                FieldColors = new[] { 0, 2, 4 },
+                Symbols = new[] { 0, FlagDesign.NoSymbol },
+                SymbolColors = new[] { WhiteIndex, WhiteIndex }
+            };
+
+            catalog.ConfigureFlag(FlagColors(kit), FlagSymbols(), flag);
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+        }
+
+        // As cinco do Figma (Ferrugem, Musgo, Osso, Aço, Carvão), Branco (cor inicial dos símbolos) e
+        // tons gastos que combinam com elas: Preto, Sangue, Ocre, Oliva, Marinho, Ameixa.
         private static Color[] FlagColors(HudKit kit) => new[]
         {
-            kit.Theme.Accent, kit.Theme.Moss, kit.Theme.TextPrimary, kit.Theme.Info, kit.Theme.PanelRaised
+            kit.Theme.Accent, kit.Theme.Moss, kit.Theme.TextPrimary, kit.Theme.Info, kit.Theme.PanelRaised,
+            Hex("F2EFE8"), Hex("141414"), Hex("8E2A23"), Hex("C9962E"), Hex("5C6B2E"), Hex("233A5C"), Hex("5B3550")
         };
 
-        // Símbolo claro em todos os fundos, menos no Osso, que é claro.
-        private static Color[] FlagSymbolColors(HudKit kit) => new[]
+        /// <summary>Os 48 ícones da página "Icones pars Bndeiras", na ordem do nome do arquivo.</summary>
+        private static Sprite[] FlagSymbols()
         {
-            kit.Theme.TextPrimary, kit.Theme.TextPrimary, kit.Theme.TextInverse, kit.Theme.TextPrimary, kit.Theme.TextPrimary
-        };
+            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { FlagSymbolFolder });
+            var paths = new string[guids.Length];
+            for (int i = 0; i < guids.Length; i++)
+            {
+                paths[i] = AssetDatabase.GUIDToAssetPath(guids[i]);
+            }
 
-        private static Sprite[] FlagSymbols(HudKit kit) => new[]
-        {
-            kit.Icon("recurso_sucata"), kit.Icon("recurso_agua"), kit.Icon("construcao_torre"), kit.Icon("acao_martelo"), kit.Icon("tempo_primavera")
-        };
+            System.Array.Sort(paths, System.StringComparer.Ordinal);
+            var symbols = new Sprite[paths.Length];
+            for (int i = 0; i < paths.Length; i++)
+            {
+                symbols[i] = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
+            }
+
+            if (symbols.Length == 0)
+            {
+                Debug.LogWarning($"[Reclaim] Nenhum símbolo de bandeira em {FlagSymbolFolder}.");
+            }
+
+            return symbols;
+        }
+
+        private static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out Color color) ? color : Color.magenta;
 
         // Mesma ordem do enum LeaderSpecialization.
         private static Sprite[] SpecializationIcons()

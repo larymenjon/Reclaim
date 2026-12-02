@@ -20,8 +20,8 @@ namespace Reclaim.UI.NewGame
             Leader = Clamp(NewGameSettings.GetLeaderIndex(catalog.DefaultLeader), catalog.LeaderCount);
             Map = Clamp(NewGameSettings.GetMapIndex(catalog.DefaultMap), catalog.MapCount);
             Difficulty = Clamp(NewGameSettings.GetDifficultyIndex(catalog.DefaultDifficulty), catalog.DifficultyCount);
-            FlagColor = Clamp(NewGameSettings.FlagBackgroundIndex, catalog.FlagColorCount);
-            FlagSymbol = Clamp(NewGameSettings.FlagSymbolIndex, catalog.FlagSymbolCount);
+            Flag = FlagDesign.Parse(NewGameSettings.FlagDesign) ?? catalog.DefaultFlag();
+            Flag.Clamp(catalog.FlagColorCount, catalog.FlagSymbolCount);
             ColonyName = NewGameSettings.CityName;
             Sandbox = NewGameSettings.Sandbox;
         }
@@ -32,8 +32,8 @@ namespace Reclaim.UI.NewGame
         public int Leader { get; private set; }
         public int Map { get; private set; }
         public int Difficulty { get; private set; }
-        public int FlagColor { get; private set; }
-        public int FlagSymbol { get; private set; }
+        /// <summary>Bandeira em edição. Só muda pelos Set da bandeira, que avisam o Changed.</summary>
+        public FlagDesign Flag { get; }
         public string ColonyName { get; private set; }
         public bool Sandbox { get; private set; }
 
@@ -47,8 +47,14 @@ namespace Reclaim.UI.NewGame
         public void SetLeader(int index) => Apply(() => Leader = Clamp(index, Catalog.LeaderCount));
         public void SetMap(int index) => Apply(() => Map = Clamp(index, Catalog.MapCount));
         public void SetDifficulty(int index) => Apply(() => Difficulty = Clamp(index, Catalog.DifficultyCount));
-        public void SetFlagColor(int index) => Apply(() => FlagColor = Clamp(index, Catalog.FlagColorCount));
-        public void SetFlagSymbol(int index) => Apply(() => FlagSymbol = Clamp(index, Catalog.FlagSymbolCount));
+        public void SetFlagShape(FlagShape shape) => Apply(() => Flag.Shape = shape);
+        public void SetFlagPattern(FlagPattern pattern) => Apply(() => Flag.Pattern = pattern);
+        public void SetFlagFieldColor(int field, int color) => Apply(() => Flag.FieldColors[field] = Clamp(color, Catalog.FlagColorCount));
+        public void SetFlagSymbolColor(int slot, int color) => Apply(() => Flag.SymbolColors[slot] = Clamp(color, Catalog.FlagColorCount));
+
+        /// <summary>Símbolo da posição; FlagDesign.NoSymbol deixa a posição vazia.</summary>
+        public void SetFlagSymbol(int slot, int symbol) =>
+            Apply(() => Flag.Symbols[slot] = symbol < 0 ? FlagDesign.NoSymbol : Clamp(symbol, Catalog.FlagSymbolCount));
         public void SetSandbox(bool value) => Apply(() => Sandbox = value);
 
         public void SetColonyName(string value)
@@ -63,9 +69,7 @@ namespace Reclaim.UI.NewGame
             NewGameSettings.SetMapIndex(Map);
             NewGameSettings.SetDifficultyIndex(Difficulty);
             NewGameSettings.CityName = ColonyName;
-            NewGameSettings.FlagBackgroundIndex = FlagColor;
-            NewGameSettings.FlagSymbolColorIndex = FlagColor;
-            NewGameSettings.FlagSymbolIndex = FlagSymbol;
+            NewGameSettings.FlagDesign = Flag.Serialize();
             NewGameSettings.Sandbox = Sandbox;
             NewGameSettings.Save();
         }
