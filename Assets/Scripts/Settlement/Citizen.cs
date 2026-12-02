@@ -44,6 +44,7 @@ namespace Reclaim.Settlement
         private bool _wasFamilySick;
         private int _carriedWood;
         private int _carriedScrap;
+        private int _carriedMaterial;
 
         public SettlementContext Context { get; private set; }
         public CitizenAISettings AI => Context.AI;
@@ -85,6 +86,20 @@ namespace Reclaim.Settlement
         public bool HasGraveToVisit { get; private set; }
         public Vector3 GraveToVisit { get; private set; }
         public int LastMealKey { get; set; } = -1;
+
+        /// <summary>Conhecimento de 0 a 100, ganho estudando. Em 100 o morador se forma.</summary>
+        public float Knowledge { get; private set; }
+        public bool IsEducated { get; private set; }
+
+        /// <summary>Material de obra nas costas (já pago no clique, por isso não volta ao estoque).</summary>
+        public int CarriedMaterial
+        {
+            get => _carriedMaterial;
+            set { _carriedMaterial = Mathf.Max(0, value); RefreshCarryVisual(); }
+        }
+
+        /// <summary>Carga reservada no canteiro que ainda não foi entregue.</summary>
+        public int PendingMaterialLoad { get; set; }
 
         public GatheringPoint Gathering { get; private set; }
         public TreeResourceNode ReservedTree { get; set; }
@@ -151,7 +166,7 @@ namespace Reclaim.Settlement
             }
 
             _runner.Tick(now);
-            _animator.SetMotion(_currentSpeed, CarriedWood > 0 || CarriedScrap > 0, IsGatheredActivity());
+            _animator.SetMotion(_currentSpeed, CarriedWood > 0 || CarriedScrap > 0 || CarriedMaterial > 0, IsGatheredActivity());
         }
 
         private void OnDestroy()
@@ -318,6 +333,24 @@ namespace Reclaim.Settlement
             }
         }
 
+        /// <summary>Soma conhecimento. Devolve verdadeiro no momento em que o morador se forma.</summary>
+        public bool AddKnowledge(float amount)
+        {
+            if (IsEducated || amount <= 0f)
+            {
+                return false;
+            }
+
+            Knowledge = Mathf.Min(100f, Knowledge + amount);
+            if (Knowledge < 100f)
+            {
+                return false;
+            }
+
+            IsEducated = true;
+            return true;
+        }
+
         public void PlayAction(string trigger)
         {
             _animator.Trigger(trigger);
@@ -355,8 +388,19 @@ namespace Reclaim.Settlement
 
             if (ReservedSite != null)
             {
+                if (PendingMaterialLoad > 0)
+                {
+                    ReservedSite.CancelLoad(PendingMaterialLoad);
+                }
+
                 ReservedSite.Release(this);
                 ReservedSite = null;
+            }
+
+            PendingMaterialLoad = 0;
+            if (_carriedMaterial > 0)
+            {
+                CarriedMaterial = 0;
             }
         }
 
@@ -543,6 +587,7 @@ namespace Reclaim.Settlement
                 case CitizenActivity.Collecting:
                 case CitizenActivity.Planting:
                 case CitizenActivity.Building:
+                case CitizenActivity.FetchingMaterial:
                 case CitizenActivity.Hauling:
                     return -AI.EnergyLossWorking;
                 default:
@@ -573,7 +618,7 @@ namespace Reclaim.Settlement
 
         private void RefreshCarryVisual()
         {
-            bool carrying = _carriedWood > 0 || _carriedScrap > 0;
+            bool carrying = _carriedWood > 0 || _carriedScrap > 0 || _carriedMaterial > 0;
             if (!carrying)
             {
                 if (_carryVisual != null)
@@ -590,7 +635,7 @@ namespace Reclaim.Settlement
                 return;
             }
 
-            bool wood = _carriedWood > 0;
+            bool wood = _carriedWood > 0 || _carriedMaterial > 0;
             GameObject prefab = wood ? Context.Settings.WoodBundlePrefab : Context.Settings.ScrapBundlePrefab;
             _carryVisual = prefab != null ? Instantiate(prefab) : PlaceholderFactory.CreateCarryBundle(wood);
             _carryVisual.transform.SetParent(transform, false);

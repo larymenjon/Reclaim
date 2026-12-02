@@ -23,6 +23,7 @@ namespace Reclaim.Construction
         private readonly List<GridCoordinate> _footprint = new List<GridCoordinate>();
         private readonly HashSet<TreeResourceNode> _treesInFootprint = new HashSet<TreeResourceNode>();
         private readonly Collider[] _overlapHits = new Collider[16];
+        private readonly Dictionary<BuildingData, int> _completedCounts = new Dictionary<BuildingData, int>();
 
         private GridManager _gridManager;
         private PreviewSystem _previewSystem;
@@ -45,6 +46,8 @@ namespace Reclaim.Construction
         public event Action OnCancelRequested;
         /// <summary>Clique válido no grid, mas sem recursos. Usado pelo aviso rápido da HUD.</summary>
         public event Action<BuildingData> OnPlacementRejectedForCost;
+        /// <summary>Construção ainda bloqueada (falta construção, casa ou pesquisa). Traz o motivo.</summary>
+        public event Action<BuildingData, string> OnSelectionLocked;
 
         public void Initialize(GridManager gridManager, PreviewSystem previewSystem, PlacementHistory history, InputHandler inputHandler)
         {
@@ -93,6 +96,12 @@ namespace Reclaim.Construction
 
         public void SelectBuilding(BuildingData buildingData)
         {
+            if (buildingData != null && !IsUnlocked(buildingData, out string reason))
+            {
+                OnSelectionLocked?.Invoke(buildingData, reason);
+                return;
+            }
+
             _selectedBuilding = buildingData != null && buildingData.Prefab != null ? buildingData : null;
             _rotationSteps = 0;
 
@@ -111,6 +120,17 @@ namespace Reclaim.Construction
             {
                 _previewSystem.ClearPreview();
             }
+        }
+
+        /// <summary>Quantas construções deste tipo estão prontas.</summary>
+        public int CompletedCountOf(BuildingData data)
+        {
+            return data != null && _completedCounts.TryGetValue(data, out int count) ? count : 0;
+        }
+
+        public bool IsUnlocked(BuildingData data, out string reason)
+        {
+            return BuildingUnlocks.IsUnlocked(data, this, out reason);
         }
 
         public bool CanAfford(BuildingData data)
@@ -159,6 +179,12 @@ namespace Reclaim.Construction
                 return;
             }
 
+            if (!IsUnlocked(_selectedBuilding, out string lockReason))
+            {
+                OnSelectionLocked?.Invoke(_selectedBuilding, lockReason);
+                return;
+            }
+
             if (resourceStock != null && !resourceStock.TrySpend(_selectedBuilding.Costs))
             {
                 OnPlacementRejectedForCost?.Invoke(_selectedBuilding);
@@ -193,9 +219,13 @@ namespace Reclaim.Construction
                 return;
             }
 
-            if (building.IsConstructionComplete && data.CountsAsHouse)
+            if (building.IsConstructionComplete)
             {
-                CompletedHouses = Mathf.Max(0, CompletedHouses - 1);
+                ChangeCompletedCount(data, -1);
+                if (data.CountsAsHouse)
+                {
+                    CompletedHouses = Mathf.Max(0, CompletedHouses - 1);
+                }
             }
 
             _gridManager.ClearOccupancy(cells, building.gameObject);
@@ -232,12 +262,19 @@ namespace Reclaim.Construction
         private void HandleBuildingCompleted(Building building)
         {
             building.OnConstructionCompleted -= HandleBuildingCompleted;
+            ChangeCompletedCount(building.Data, 1);
             if (building.Data.CountsAsHouse)
             {
                 CompletedHouses++;
             }
 
             OnBuildingCompleted?.Invoke(building);
+        }
+
+        private void ChangeCompletedCount(BuildingData data, int delta)
+        {
+            _completedCounts.TryGetValue(data, out int count);
+            _completedCounts[data] = Mathf.Max(0, count + delta);
         }
 
         private void FillFootprint(GridCoordinate originCell)

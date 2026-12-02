@@ -38,11 +38,24 @@ namespace Reclaim.Settlement
         [SerializeField] private GameObject woodBundlePrefab;
         [SerializeField] private GameObject scrapBundlePrefab;
 
+        [Header("Imigração")]
+        [Tooltip("Famílias só chegam se houver casa pronta com vaga livre.")]
+        [SerializeField] private bool immigrationEnabled = true;
+        [Tooltip("Preset das famílias que chegam. Vazio = o mesmo das famílias iniciais.")]
+        [SerializeField] private Population.FamilyPresetData migrantFamilyPreset;
+        [Tooltip("De quantas em quantas horas de jogo a colônia é avaliada por quem está na estrada.")]
+        [SerializeField, Min(1f)] private float immigrationCheckHours = 6f;
+        [SerializeField, Range(0f, 1f)] private float immigrationChance = 0.5f;
+        [Tooltip("Esperança mínima da colônia para atrair gente. Ninguém quer morar numa cidade sem esperança.")]
+        [SerializeField, Range(0f, 100f)] private float immigrationMinHope = 25f;
+
         [Header("Obras")]
         [Tooltip("Obra só avança com construtores trabalhando nela. Desligado, sobe sozinha com o tempo.")]
         [SerializeField] private bool constructionNeedsWorkers = true;
         [Tooltip("Adultos sem ofício ajudam nas obras durante o expediente.")]
         [SerializeField] private bool idleAdultsHelpBuild = true;
+        [Tooltip("Construtores buscam o material no armazém e levam até a obra antes de construir.")]
+        [SerializeField] private bool buildersCarryMaterials = true;
 
         [Header("Movimento dos moradores")]
         [SerializeField, Min(0.1f)] private float adultSpeed = 2.2f;
@@ -108,6 +121,12 @@ namespace Reclaim.Settlement
         public GameObject ScrapBundlePrefab => scrapBundlePrefab;
         public bool ConstructionNeedsWorkers => constructionNeedsWorkers;
         public bool IdleAdultsHelpBuild => idleAdultsHelpBuild;
+        public bool BuildersCarryMaterials => buildersCarryMaterials;
+        public bool ImmigrationEnabled => immigrationEnabled;
+        public Population.FamilyPresetData MigrantFamilyPreset => migrantFamilyPreset;
+        public float ImmigrationCheckHours => immigrationCheckHours;
+        public float ImmigrationChance => immigrationChance;
+        public float ImmigrationMinHope => immigrationMinHope;
         public float AdultSpeed => adultSpeed;
         public float ChildSpeed => childSpeed;
         public float DogSpeed => dogSpeed;

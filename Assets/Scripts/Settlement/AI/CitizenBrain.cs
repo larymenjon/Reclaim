@@ -44,6 +44,7 @@ namespace Reclaim.Settlement.AI
                 new WorkBehaviour(),
                 new ProtestBehaviour(),
                 new VolunteerBuildBehaviour(),
+                new SchoolBehaviour(),
                 new SocializeBehaviour(),
                 new PlayBehaviour(),
                 new WanderBehaviour()

@@ -64,6 +64,7 @@ namespace Reclaim.UI.Hud
             {
                 buildingSystem.OnSelectedBuildingChanged += HandleSelectedBuildingChanged;
                 buildingSystem.OnPlacementRejectedForCost += HandlePlacementRejected;
+                buildingSystem.OnSelectionLocked += HandleSelectionLocked;
                 buildingSystem.OnBuildingCompleted += HandleBuildingCompleted;
             }
 
@@ -85,6 +86,7 @@ namespace Reclaim.UI.Hud
             {
                 buildingSystem.OnSelectedBuildingChanged -= HandleSelectedBuildingChanged;
                 buildingSystem.OnPlacementRejectedForCost -= HandlePlacementRejected;
+                buildingSystem.OnSelectionLocked -= HandleSelectionLocked;
                 buildingSystem.OnBuildingCompleted -= HandleBuildingCompleted;
             }
 
@@ -121,6 +123,11 @@ namespace Reclaim.UI.Hud
         private void HandlePlacementRejected(BuildingData data)
         {
             toast.Show("Faltam recursos para " + data.DisplayName);
+        }
+
+        private void HandleSelectionLocked(BuildingData data, string reason)
+        {
+            toast.Show(data.DisplayName + HudFormat.Separator + reason);
         }
 
         private void HandleBuildingCompleted(Building building)

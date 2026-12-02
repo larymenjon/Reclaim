@@ -170,7 +170,7 @@ namespace Reclaim.Work
             return best != null && best.TryReserve(by, out spot) ? best : null;
         }
 
-        private ConstructionSite FindSite(Building building)
+        public ConstructionSite FindSite(Building building)
         {
             for (int i = 0; i < _sites.Count; i++)
             {

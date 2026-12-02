@@ -1,6 +1,7 @@
 using System.Collections;
 using Reclaim.Economy;
 using Reclaim.Economy.Forestry;
+using Reclaim.Research;
 using Reclaim.Work;
 using UnityEngine;
 
@@ -96,7 +97,11 @@ namespace Reclaim.Settlement.AI
             citizen.ReleaseReservations();
         }
 
-        /// <summary>Vai até a obra mais próxima com vaga e trabalha nela até acabar, cansar ou ser interrompido.</summary>
+        /// <summary>
+        /// Vai até a obra mais próxima com vaga e trabalha nela: enquanto faltar material, busca no
+        /// armazém (ou na pilha do acampamento) e leva até o canteiro; com material entregue, constrói.
+        /// Termina quando a obra fica pronta, o morador cansa ou é interrompido.
+        /// </summary>
         public static IEnumerator BuildCycle(Citizen citizen, Vector3 origin)
         {
             ConstructionSite site = citizen.Context.Work.ReserveSiteSpot(origin, citizen, out Vector3 spot);
@@ -107,14 +112,31 @@ namespace Reclaim.Settlement.AI
             }
 
             citizen.ReservedSite = site;
-            citizen.Activity = CitizenActivity.Commuting;
-            yield return citizen.MoveTo(spot, ArriveDistance);
-
-            citizen.Activity = CitizenActivity.Building;
             float nextAction = 0f;
             while (site.IsValid && site.Holds(citizen) && !citizen.IsExhausted)
             {
+                if (site.NeedsPickup)
+                {
+                    yield return FetchMaterial(citizen, site, spot);
+                    continue;
+                }
+
+                if (FlatDistance(citizen.transform.position, spot) > ArriveDistance * 2f)
+                {
+                    citizen.Activity = CitizenActivity.Commuting;
+                    yield return citizen.MoveTo(spot, ArriveDistance);
+                    continue;
+                }
+
                 citizen.FaceTowards(site.Center);
+                if (!site.CanBuildNow)
+                {
+                    citizen.Activity = CitizenActivity.WaitingForMaterials;
+                    yield return 0.5f;
+                    continue;
+                }
+
+                citizen.Activity = CitizenActivity.Building;
                 site.Building.AddLabor(Time.deltaTime * citizen.WorkEfficiency() * citizen.AI.BuilderWorkRate);
                 if (Time.time >= nextAction)
                 {
@@ -126,6 +148,83 @@ namespace Reclaim.Settlement.AI
             }
 
             citizen.ReleaseReservations();
+        }
+
+        /// <summary>Uma viagem de material: armazém, pega a carga, volta ao canteiro e entrega.</summary>
+        private static IEnumerator FetchMaterial(Citizen citizen, ConstructionSite site, Vector3 spot)
+        {
+            int load = site.ReserveLoad(citizen.AI.CarryCapacity);
+            if (load <= 0)
+            {
+                yield break;
+            }
+
+            citizen.PendingMaterialLoad = load;
+            citizen.Activity = CitizenActivity.FetchingMaterial;
+            Vector3 supply = citizen.Context.Places != null ? citizen.Context.Places.SupplyPointNear(site.Center) : citizen.Context.CampCenter;
+            yield return citizen.MoveTo(supply, ArriveDistance * 2f);
+            citizen.PlayAction(citizen.AI.CollectTrigger);
+            yield return citizen.AI.LoadHandlingSeconds;
+
+            citizen.CarriedMaterial = load;
+            yield return citizen.MoveTo(spot, ArriveDistance);
+            yield return citizen.AI.LoadHandlingSeconds;
+
+            if (site.IsValid)
+            {
+                site.Deliver(load);
+            }
+
+            citizen.PendingMaterialLoad = 0;
+            citizen.CarriedMaterial = 0;
+        }
+
+        /// <summary>Cientista: entra no laboratório e produz pontos enquanto houver pesquisa escolhida.</summary>
+        public static IEnumerator ResearchCycle(Citizen citizen)
+        {
+            ResearchSystem research = citizen.Context.Research;
+            ResearchCatalog catalog = citizen.Context.ResearchCatalog;
+            if (research == null || research.Current == null)
+            {
+                citizen.SetInside(false);
+                yield return IdleWait(citizen);
+                yield break;
+            }
+
+            citizen.Activity = CitizenActivity.Researching;
+            citizen.SetInside(true);
+            float perHour = catalog != null ? catalog.PointsPerScientistHour : 1f;
+            float trained = citizen.IsEducated || catalog == null ? 1f : catalog.UntrainedMultiplier;
+            while (research.Current != null)
+            {
+                float hours = Time.deltaTime / Mathf.Max(0.01f, citizen.Context.SecondsPerGameHour);
+                research.AddPoints(perHour * trained * citizen.WorkEfficiency() * hours);
+                yield return null;
+            }
+        }
+
+        /// <summary>Estudante: entra na escola e ganha conhecimento até se formar.</summary>
+        public static IEnumerator StudyCycle(Citizen citizen, float knowledgePerHour)
+        {
+            if (citizen.IsEducated)
+            {
+                citizen.SetInside(false);
+                yield return IdleWait(citizen);
+                yield break;
+            }
+
+            citizen.Activity = CitizenActivity.Studying;
+            citizen.SetInside(true);
+            while (!citizen.IsEducated)
+            {
+                float hours = Time.deltaTime / Mathf.Max(0.01f, citizen.Context.SecondsPerGameHour);
+                if (citizen.AddKnowledge(knowledgePerHour * citizen.WorkEfficiency() * hours))
+                {
+                    SettlementNotices.Post(SettlementNoticeKind.Good, "Educação", $"{citizen.FullName} se formou");
+                }
+
+                yield return null;
+            }
         }
 
         /// <summary>Executa uma ação de "baseSeconds" na velocidade da eficiência atual, repetindo a animação.</summary>
@@ -161,6 +260,13 @@ namespace Reclaim.Settlement.AI
             yield return citizen.MoveTo(entry, ArriveDistance);
             citizen.DepositCarried(entry);
             citizen.IsProtected = false;
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
 
         private static IEnumerator IdleWait(Citizen citizen)

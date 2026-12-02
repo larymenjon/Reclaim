@@ -49,6 +49,28 @@ namespace Reclaim.Work
             return 0;
         }
 
+        public IReadOnlyList<Citizen> WorkersOf(JobType job)
+        {
+            return _workers.TryGetValue(job, out List<Citizen> list) ? list : (IReadOnlyList<Citizen>)System.Array.Empty<Citizen>();
+        }
+
+        /// <summary>Alguém da família já trabalha aqui (em qualquer ofício).</summary>
+        public bool EmploysFamily(Population.Family family)
+        {
+            foreach (List<Citizen> list in _workers.Values)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i] != null && list[i].Family == family)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         public int AssignedTo(JobType job)
         {
             return _workers.TryGetValue(job, out List<Citizen> list) ? list.Count : 0;
@@ -61,7 +83,7 @@ namespace Reclaim.Work
                 return false;
             }
 
-            Citizen worker = _workSystem.Roster.FindFreeAdultNear(_entryPoint);
+            Citizen worker = _workSystem.Roster.FindFreeAdultForWork(_entryPoint, this);
             if (worker == null)
             {
                 return false;

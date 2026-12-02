@@ -16,7 +16,11 @@ namespace Reclaim.Settlement.AI
         Collecting,
         Planting,
         Building,
+        FetchingMaterial,
+        WaitingForMaterials,
         Hauling,
+        Researching,
+        Studying,
         Protesting,
         Socializing,
         Playing,
@@ -41,6 +45,10 @@ namespace Reclaim.Settlement.AI
                 case CitizenActivity.Collecting: return "Recolhendo sucata";
                 case CitizenActivity.Planting: return "Plantando muda";
                 case CitizenActivity.Building: return "Construindo";
+                case CitizenActivity.FetchingMaterial: return "Levando material para a obra";
+                case CitizenActivity.WaitingForMaterials: return "Esperando material na obra";
+                case CitizenActivity.Researching: return "Pesquisando";
+                case CitizenActivity.Studying: return "Estudando";
                 case CitizenActivity.Hauling: return "Levando carga";
                 case CitizenActivity.Protesting: return "Recusando o trabalho";
                 case CitizenActivity.Socializing: return "Conversando";

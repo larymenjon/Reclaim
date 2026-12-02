@@ -6,7 +6,7 @@ namespace Reclaim.Settlement.AI
 {
     /// <summary>
     /// Adulto com ofício vai ao local de trabalho no horário e repete o ciclo do ofício
-    /// (lenhador, catador, plantador, construtor). Exausto ou em greve, não trabalha.
+    /// (lenhador, catador, plantador, construtor, cientista, estudante). Exausto ou em greve, não trabalha.
     /// Se for interrompido carregando algo, entrega na hora para o estoque não perder a carga.
     /// </summary>
     public class WorkBehaviour : CitizenBehaviour
@@ -37,6 +37,7 @@ namespace Reclaim.Settlement.AI
             }
             finally
             {
+                citizen.SetInside(false);
                 citizen.ReleaseReservations();
                 citizen.DepositCarried(citizen.transform.position);
                 citizen.IsProtected = false;
@@ -55,6 +56,10 @@ namespace Reclaim.Settlement.AI
                     return WorkRoutines.PlanterCycle(citizen, entry);
                 case JobType.Builder:
                     return WorkRoutines.BuildCycle(citizen, entry);
+                case JobType.Scientist:
+                    return WorkRoutines.ResearchCycle(citizen);
+                case JobType.Student:
+                    return WorkRoutines.StudyCycle(citizen, citizen.AI.AdultKnowledgePerHour);
                 default:
                     return Wait(UnknownJobWait);
             }

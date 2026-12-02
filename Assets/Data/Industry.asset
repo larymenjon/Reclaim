@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Building.BuildingData
   id: Industry
   displayName: Oficina
-  description: Sem descricao.
+  description: "Oficina de sucata e lenha. Base dos lenhadores, catadores, plantadores e construtores. \xC9 a primeira constru\xE7\xE3o da col\xF4nia."
   icon: {fileID: 21300000, guid: 18a0cdafb6b294540b24225ede36296b, type: 3}
   prefab: {fileID: 8134591842676434707, guid: 9984ad3dfd58ac64c9fa980d6b96a6ed, type: 3}
   size: {x: 2, y: 2}
@@ -35,3 +35,4 @@ MonoBehaviour:
     capacity: 1
   - job: 4
     capacity: 3
+  category: 0

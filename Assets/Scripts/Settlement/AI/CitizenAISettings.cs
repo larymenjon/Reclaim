@@ -120,6 +120,18 @@ namespace Reclaim.Settlement.AI
         [SerializeField, Min(0.1f)] private float buildersPerCell = 0.75f;
         [SerializeField, Min(1)] private int minBuildersPerSite = 2;
         [SerializeField, Min(0.2f)] private float buildActionInterval = 1.2f;
+        [Tooltip("Unidades de material (madeira + sucata) que um construtor leva por viagem do armazém até a obra.")]
+        [SerializeField, Min(1)] private int carryCapacity = 10;
+        [Tooltip("Tempo para pegar ou largar a carga, em segundos de jogo.")]
+        [SerializeField, Min(0f)] private float loadHandlingSeconds = 1f;
+
+        [Header("Estudo e pesquisa")]
+        [Tooltip("Conhecimento (0 a 100) que um estudante adulto ganha por hora de aula. Em 100 ele se forma.")]
+        [SerializeField, Min(0.1f)] private float adultKnowledgePerHour = 8f;
+        [Tooltip("Conhecimento que uma criança ganha por hora na escola.")]
+        [SerializeField, Min(0f)] private float childKnowledgePerHour = 4f;
+        [Tooltip("Prioridade de uma criança ir à escola (quando existe escola pronta).")]
+        [SerializeField, Range(0f, 1f)] private float childSchoolPriority = 0.45f;
 
         [Header("Crianças")]
         [SerializeField, Min(1f)] private float playRadius = 9f;
@@ -221,6 +233,11 @@ namespace Reclaim.Settlement.AI
         public float BuildersPerCell => buildersPerCell;
         public int MinBuildersPerSite => minBuildersPerSite;
         public float BuildActionInterval => buildActionInterval;
+        public int CarryCapacity => carryCapacity;
+        public float LoadHandlingSeconds => loadHandlingSeconds;
+        public float AdultKnowledgePerHour => adultKnowledgePerHour;
+        public float ChildKnowledgePerHour => childKnowledgePerHour;
+        public float ChildSchoolPriority => childSchoolPriority;
 
         public float PlayRadius => playRadius;
         public float FollowBuddyChance => followBuddyChance;

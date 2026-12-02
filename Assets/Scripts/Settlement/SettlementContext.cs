@@ -5,6 +5,7 @@ using Reclaim.Economy;
 using Reclaim.Economy.Forestry;
 using Reclaim.Grid;
 using Reclaim.Population;
+using Reclaim.Research;
 using Reclaim.Settlement.AI;
 using Reclaim.Work;
 using UnityEngine;
@@ -28,6 +29,9 @@ namespace Reclaim.Settlement
         public WorkSystem Work;
         public CitizenRoster Roster;
         public SettlementPlaces Places;
+        public HousingRegistry Housing;
+        public ResearchSystem Research;
+        public ResearchCatalog ResearchCatalog;
         public Vector3 CampCenter;
 
         private float _shelterUntil = -1f;
@@ -85,8 +89,5 @@ namespace Reclaim.Settlement
         public Building House;
 
         public bool IsHouse => House != null;
-
-        /// <summary>Tinha casa e ela deixou de existir (desfeita com Z). A referência ainda aponta para o objeto destruído.</summary>
-        public bool LostHouse => !ReferenceEquals(House, null) && House == null;
     }
 }

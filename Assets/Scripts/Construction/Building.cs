@@ -67,6 +67,7 @@ namespace Reclaim.Construction
         private float _cellSize = 1f;
         private bool _growsWithProgress;
         private float _pendingLabor;
+        private float _progressCap01 = 1f;
 
         public event System.Action<Building> OnConstructionCompleted;
         public event System.Action<Building, float> OnConstructionProgressChanged;
@@ -114,6 +115,20 @@ namespace Reclaim.Construction
             MaxBuilders = Mathf.Max(1, maxBuilders);
             OnConstructionProgressChanged?.Invoke(this, ConstructionProgress01);
         }
+
+        /// <summary>
+        /// Até onde a obra pode chegar com o material já entregue no canteiro (0 a 1).
+        /// Sem material, os construtores não passam da fração entregue.
+        /// </summary>
+        public float ProgressCap01 => _progressCap01;
+
+        public void SetProgressCap(float cap01)
+        {
+            _progressCap01 = Mathf.Clamp01(cap01);
+        }
+
+        /// <summary>A obra está esperando material: o progresso já encostou no que foi entregue.</summary>
+        public bool IsWaitingForMaterials => RequiresLabor && !IsConstructionComplete && ConstructionProgress01 >= _progressCap01 - 0.001f;
 
         /// <summary>Entrega segundos de obra. Chamado a cada quadro por quem está construindo.</summary>
         public void AddLabor(float seconds)
@@ -165,7 +180,7 @@ namespace Reclaim.Construction
             float elapsed = 0f;
             while (elapsed < duration)
             {
-                elapsed += ConsumeProgressThisFrame();
+                elapsed = Mathf.Min(elapsed + ConsumeProgressThisFrame(), duration * _progressCap01);
                 ConstructionProgress01 = Mathf.Clamp01(elapsed / duration);
 
                 if (ConstructionProgress01 >= MidStageProgress && CurrentStage == ConstructionStage.Foundation)

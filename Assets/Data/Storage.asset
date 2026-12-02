@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Building.BuildingData
   id: Storage
   displayName: "Armaz\xE9m"
-  description: Sem descricao.
+  description: "Guarda os suprimentos da col\xF4nia. Os construtores retiram aqui o material das obras."
   icon: {fileID: 21300000, guid: e21d874e1604b3247aa2d76f1df665c7, type: 3}
   prefab: {fileID: 2669750991304649183, guid: 558c214a1c30e2240bd69a3b7f7367fb, type: 3}
   size: {x: 2, y: 2}
@@ -26,3 +26,5 @@ MonoBehaviour:
   foundationStagePrefab: {fileID: 0}
   midStagePrefab: {fileID: 0}
   completedStagePrefab: {fileID: 2669750991304649183, guid: 558c214a1c30e2240bd69a3b7f7367fb, type: 3}
+  category: 2
+  isStorage: 1

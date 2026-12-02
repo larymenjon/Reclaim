@@ -122,9 +122,13 @@ namespace Reclaim.Settlement.AI
             SettlementNotices.Post(SettlementNoticeKind.Good, "Nascimento", $"{child.FirstName} nasceu na {FamilyLabel(child.Family)}");
         }
 
-        public void HandleArrival(Family family)
+        /// <summary>Família nova chegando. Com casa, veio atraída pela vaga; sem casa, vai para uma barraca.</summary>
+        public void HandleArrival(Family family, Building house)
         {
-            SettlementNotices.Post(SettlementNoticeKind.Info, "Chegada", $"A {FamilyLabel(family)} está chegando ao acampamento");
+            string message = house != null
+                ? $"A {FamilyLabel(family)} soube que havia casa livre e veio morar aqui"
+                : $"A {FamilyLabel(family)} está chegando ao acampamento";
+            SettlementNotices.Post(SettlementNoticeKind.Info, "Chegada", message);
         }
 
         public void HandleMoveIn(Family family, Building house)

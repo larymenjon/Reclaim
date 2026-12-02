@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Reclaim.Economy;
+using Reclaim.Research;
 using Reclaim.Work;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -15,6 +16,8 @@ namespace Reclaim.Construction
         [SerializeField] private string displayName = "Nova construção";
         [SerializeField, TextArea(2, 5)] private string description = "";
         [SerializeField] private Sprite icon;
+        [Tooltip("Aba da doca de construção.")]
+        [SerializeField] private BuildingCategory category = BuildingCategory.Production;
 
         [Header("Posicionamento")]
         [SerializeField] private GameObject prefab;
@@ -41,11 +44,19 @@ namespace Reclaim.Construction
         [Tooltip("Ofícios que o jogador pode designar quando a obra termina. Vazio = não é local de trabalho.")]
         [SerializeField] private List<JobSlot> jobSlots = new List<JobSlot>();
 
+        [Header("Requisitos (o cartão fica bloqueado até cumprir)")]
+        [Tooltip("Construções que precisam ter pelo menos uma pronta.")]
+        [SerializeField] private List<BuildingData> requiredBuildings = new List<BuildingData>();
+        [SerializeField, Min(0)] private int minCompletedHouses;
+        [SerializeField] private List<ResearchData> requiredResearch = new List<ResearchData>();
+
         [Header("Moradores")]
         [Tooltip("Aquece quem fica perto (fogueira, braseiro). Moradores com frio vêm até aqui.")]
         [SerializeField] private bool providesWarmth;
         [Tooltip("Ponto de encontro: moradores conversam, comem e protestam aqui.")]
         [SerializeField] private bool isGatheringPlace;
+        [Tooltip("Armazém: guarda o estoque e é de onde os construtores retiram material para as obras.")]
+        [SerializeField] private bool isStorage;
 
         [Header("Estágios visuais da obra (opcionais)")]
         [SerializeField] private GameObject foundationStagePrefab;
@@ -58,6 +69,11 @@ namespace Reclaim.Construction
         public string DisplayName => displayName;
         public string Description => description;
         public Sprite Icon => icon;
+        public BuildingCategory Category => category;
+        public IReadOnlyList<BuildingData> RequiredBuildings => requiredBuildings;
+        public int MinCompletedHouses => minCompletedHouses;
+        public IReadOnlyList<ResearchData> RequiredResearch => requiredResearch;
+        public bool IsStorage => isStorage;
         public GameObject Prefab => prefab;
         public Vector2Int Size => size;
         public bool CanRotate => canRotate;

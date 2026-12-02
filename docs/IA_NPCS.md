@@ -34,9 +34,10 @@ Em empate de prioridade vale a ordem da tabela.
 | Ficar de cama | Família doente e o morador sorteado para ficar de cama | 0,80 | Fica em casa e não trabalha até a família curar |
 | Luto | Morte na família | 0,70 | Visita o túmulo de tempos em tempos durante um dia |
 | Comer | 12h e 19h, se houver comida no estoque | 0,65 | Come em casa ou na fogueira; longe de tudo, come onde está |
-| Trabalhar | Adulto com ofício, no expediente, sem greve e sem exaustão | 0,60 | Ciclo do ofício: lenhador, catador, plantador ou construtor |
+| Trabalhar | Adulto com ofício, no expediente, sem greve e sem exaustão | 0,60 | Ciclo do ofício: lenhador, catador, plantador, construtor, cientista ou estudante |
 | Greve | Trabalhador com moral da família abaixo de 20, sorteado na manhã | 0,55 | Passa o expediente parado na fogueira |
-| Ajudar na obra | Adulto sem ofício, no expediente, com obra aberta | 0,50 | Vai à obra mais próxima com vaga e constrói |
+| Ajudar na obra | Adulto sem ofício, no expediente, com obra aberta | 0,50 | Busca material no armazém, leva à obra e constrói |
+| Ir à escola | Criança, no expediente, com escola pronta | 0,45 | Entra na escola e ganha conhecimento até se formar |
 | Conversar | Adulto, do fim do expediente até a hora de dormir | 0,40 | Fica em roda na fogueira |
 | Brincar | Criança, de dia | 0,40 | Corre atrás de outra criança ou brinca perto da fogueira |
 | Andar por perto | Sempre | 0,15 | Anda perto de casa e para um pouco |
@@ -59,6 +60,8 @@ A IA não mexe na simulação. Fome, saúde, moral e frio continuam sendo do `Ne
 ## Construção em três etapas
 
 Com `Construction Needs Workers` ligado no `SettlementSettings`, a obra só avança com construtores. Os três estágios continuam os mesmos (fundação, estrutura a partir de 50% e concluída), só que o progresso vem do trabalho.
+
+Antes de construir, o material precisa chegar. O custo sai do estoque no clique, mas os construtores buscam a carga no Armazém mais próximo (ou na pilha de suprimentos do acampamento, que fica a 15 m do centro, antes do primeiro armazém), até 10 unidades por viagem (`Carry Capacity`), e entregam no canteiro. A obra só avança até a fração entregue. Se um construtor é interrompido no caminho, a carga volta a ficar disponível para outro buscar. Desligue `Builders Carry Materials` no `SettlementSettings` para pular essa etapa.
 
 Cada obra abre um canteiro com vagas em volta da pegada. Uma casa 2x2 aceita 3 construtores (`Builders Per Cell` e `Min Builders Per Site`). Um construtor com eficiência total constrói no tempo do `BuildingData`; dois constroem no dobro da velocidade. A barra sobre a obra mostra os segundos que faltam no ritmo atual e quantos construtores estão nela, ou "sem construtores" quando ninguém está trabalhando.
 
@@ -87,7 +90,11 @@ Durante o Play, selecione o objeto **Assentamento > IA dos moradores** na Hierar
 | Cenário | Como provocar | O que deve acontecer |
 |---|---|---|
 | Primeiro dia | Iniciar a partida | Famílias nas barracas em volta da fogueira, crianças brincando, adultos andando por perto, cachorros seguindo um dono |
-| Mutirão | Colocar uma casa | Adultos sem ofício vão à obra, a barra mostra "(n/3)", a casa passa pelos três estágios |
+| Mutirão | Colocar a Oficina | Adultos sem ofício vão à pilha de suprimentos, levam a carga nas costas até a obra e constroem; a Oficina passa pelos três estágios |
+| Casa bloqueada | Clicar em Casa simples antes de Oficina e Armazém | Cartão apagado e aviso "Requer Oficina, Armazém" |
+| Imigração | Casa grande pronta com vaga | Em algumas horas de jogo, uma família chega pela borda do mapa e se muda para a vaga |
+| Pesquisa | Laboratório pronto, Cientistas designados, aba Pesquisa | Cientistas entram no laboratório, a barra de pesquisa sobe, ao concluir a Casa de tijolo é liberada |
+| Escola | Escola pronta | Crianças vão à aula no expediente; Estudantes designados se formam e o aviso aparece |
 | Obra parada | Designar todos os adultos em ofícios e colocar uma obra | A barra mostra "sem construtores" até alguém ser designado como Construtor |
 | Mudança | Terminar uma casa | Uma família (quatro, na casa grande) sai da barraca, aviso de moradia, a barraca some |
 | Expediente | Designar lenhador e catador na Oficina | Saem às 7h, cortam, levam a carga nas costas e voltam às 17h |
@@ -138,7 +145,11 @@ Se na prática os ciclos de trabalho parecerem curtos demais, os ajustes ficam e
 | `AI/CitizenAnimator.cs` | Ponte com o Animator |
 | `AI/GatheringPoint.cs`, `SettlementPlaces.cs`, `Cemetery.cs` | Fogueira, pontos de encontro e cemitério |
 | `Grid/GridPathfinder.cs` | Caminho no grid |
-| `Work/ConstructionSite.cs` | Vagas de construtor em cada obra |
+| `Work/ConstructionSite.cs` | Vagas de construtor e material de cada obra |
+| `Settlement/HousingRegistry.cs` | Quem mora em cada casa e vagas livres |
+| `Settlement/ImmigrationSystem.cs` | Chegada de famílias atraídas por casa livre |
+| `Research/*` | Árvore de conhecimento e progresso da pesquisa |
+| `UI/World/*` | Painel da construção, painel de pesquisa e kit de UI |
 | `Settlement/SettlementNotices.cs` | Avisos para a HUD |
 
 Para criar um comportamento novo: uma classe que herda de `CitizenBehaviour`, com `Score` e `Run`, acrescentada na lista do `CitizenBrain`, e a prioridade dela no `CitizenAISettings`. Estado do morador fica no `Citizen`, nunca no comportamento, porque as instâncias são compartilhadas.

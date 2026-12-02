@@ -6,8 +6,10 @@ using Reclaim.Gameplay;
 using Reclaim.Grid;
 using Reclaim.Input;
 using Reclaim.Population;
+using Reclaim.Research;
 using Reclaim.Settlement.AI;
 using Reclaim.Simulation;
+using Reclaim.UI.World;
 using Reclaim.Work;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -30,6 +32,7 @@ namespace Reclaim.Settlement
         private const float HomeOffsetFromTent = 3f;
         private const float MapEdgeMargin = 25f;
         private const float CampfireFootprintRadius = 1.2f;
+        private const float StockpileDistance = 15f;
 
         private SettlementSettings _settings;
         private CitizenAISettings _ai;
@@ -40,11 +43,11 @@ namespace Reclaim.Settlement
         private CitizenRoster _roster;
         private WorkSystem _work;
         private CitizenDirector _director;
+        private ResearchSystem _research;
 
         private Transform _peopleRoot;
         private Transform _tentsRoot;
         private readonly Dictionary<Family, FamilyHome> _homes = new Dictionary<Family, FamilyHome>();
-        private readonly Dictionary<Building, int> _houseResidents = new Dictionary<Building, int>();
         private readonly HashSet<Family> _populated = new HashSet<Family>();
         private bool _campBuilt;
         private float _nextSync;
@@ -88,7 +91,9 @@ namespace Reclaim.Settlement
             _tentsRoot.SetParent(transform, false);
 
             CreateDirector();
+            CreateResearch();
             CreateCampfire();
+            CreateCampStockpile();
             CreateCemetery();
             BuildCamp();
             SpawnDogs();
@@ -97,6 +102,7 @@ namespace Reclaim.Settlement
             CreateHorizon();
             CreateWorkUi();
             CreateObjectives();
+            CreateImmigration();
 
             if (_buildings != null)
             {
@@ -118,6 +124,12 @@ namespace Reclaim.Settlement
             if (_families != null)
             {
                 _families.OnFamilyRemoved -= HandleFamilyRemoved;
+            }
+
+            if (_research != null)
+            {
+                _research.OnResearchCompleted -= HandleResearchCompleted;
+                BuildingUnlocks.IsResearchCompleted = null;
             }
         }
 
@@ -151,7 +163,8 @@ namespace Reclaim.Settlement
                     ? new GridPathfinder(grid) { RoadCostMultiplier = _ai.RoadPathCostMultiplier, MaxSearchNodes = _ai.MaxPathSearchNodes }
                     : null,
                 Roster = _roster,
-                Places = new SettlementPlaces()
+                Places = new SettlementPlaces(),
+                Housing = new HousingRegistry()
             };
             _work = new WorkSystem(_context, _roster);
             _context.Work = _work;
@@ -197,6 +210,44 @@ namespace Reclaim.Settlement
             host.transform.SetParent(transform, false);
             _director = host.AddComponent<CitizenDirector>();
             _director.Initialize(_context);
+        }
+
+        /// <summary>Árvore de conhecimento da partida. Também passa a decidir quais construções a pesquisa libera.</summary>
+        private void CreateResearch()
+        {
+            GameObject host = new GameObject("Pesquisa");
+            host.transform.SetParent(transform, false);
+            _research = host.AddComponent<ResearchSystem>();
+            _context.ResearchCatalog = ResearchCatalog.LoadOrEmpty();
+            _research.Initialize(_context.ResearchCatalog);
+            _research.OnResearchCompleted += HandleResearchCompleted;
+            _context.Research = _research;
+            BuildingUnlocks.IsResearchCompleted = _research.IsCompleted;
+        }
+
+        private static void HandleResearchCompleted(ResearchData research)
+        {
+            SettlementNotices.Post(SettlementNoticeKind.Good, "Pesquisa concluída", research.DisplayName);
+        }
+
+        /// <summary>Pilha de suprimentos do acampamento: de onde sai o material das obras até existir um armazém.</summary>
+        private void CreateCampStockpile()
+        {
+            Vector3 direction = new Vector3(-1f, 0f, -1f).normalized;
+            Vector3 position = WorldGround.Snap(_context.CampCenter + direction * StockpileDistance);
+            GameObject pile = PlaceholderFactory.CreateSupplyPile();
+            pile.name = "Pilha de suprimentos";
+            pile.transform.SetParent(transform, false);
+            pile.transform.SetPositionAndRotation(position, Quaternion.LookRotation(-direction));
+            ReserveCellsAround(position, CampfireFootprintRadius, pile);
+            _context.Places.CampStockpile = WorldGround.Snap(position - direction * 2f);
+        }
+
+        private void CreateImmigration()
+        {
+            GameObject host = new GameObject("Imigração");
+            host.transform.SetParent(transform, false);
+            host.AddComponent<ImmigrationSystem>().Initialize(_context, _simulation.Morale);
         }
 
         private void CreateCampfire()
@@ -291,18 +342,34 @@ namespace Reclaim.Settlement
             {
                 Family family = families[i];
                 bool isNewFamily = !_homes.ContainsKey(family);
+                bool arriving = isNewFamily && _campBuilt;
                 if (isNewFamily)
                 {
-                    PlaceTentOnOuterRing(family);
-                }
-
-                bool arriving = isNewFamily && _campBuilt;
-                if (arriving)
-                {
-                    _director.HandleArrival(family);
+                    SettleNewFamily(family, arriving);
                 }
 
                 SyncMembers(family, arriving);
+            }
+        }
+
+        /// <summary>
+        /// Família nova durante a partida (migrantes) vai direto para uma casa com vaga, que é o que a
+        /// atraiu. Sem vaga, ou no começo da partida, fica numa barraca.
+        /// </summary>
+        private void SettleNewFamily(Family family, bool arriving)
+        {
+            if (arriving && _context.Housing.TryFindFreeHouse(out Building house))
+            {
+                _homes[family] = new FamilyHome();
+                MoveFamilyIntoHouse(family, house, false);
+                _director.HandleArrival(family, house);
+                return;
+            }
+
+            PlaceTentOnOuterRing(family);
+            if (arriving)
+            {
+                _director.HandleArrival(family, null);
             }
         }
 
@@ -456,7 +523,7 @@ namespace Reclaim.Settlement
                     Destroy(home.Tent);
                 }
 
-                ReleaseHouseSlot(home.House);
+                _context.Housing.MoveOut(family);
                 _homes.Remove(family);
             }
 
@@ -496,12 +563,30 @@ namespace Reclaim.Settlement
             int maxBuilders = Mathf.Max(_ai.MinBuildersPerSite, Mathf.CeilToInt(cells * _ai.BuildersPerCell));
             building.RequireLabor(maxBuilders);
             _work.RegisterSite(building, maxBuilders);
+
+            ConstructionSite site = _work.FindSite(building);
+            if (site != null && _settings.BuildersCarryMaterials)
+            {
+                site.RequireMaterials(TotalCost(building.Data));
+            }
+        }
+
+        private static int TotalCost(BuildingData data)
+        {
+            int total = 0;
+            for (int i = 0; i < data.Costs.Count; i++)
+            {
+                total += Mathf.RoundToInt(data.Costs[i].Amount);
+            }
+
+            return total;
         }
 
         private void HandleBuildingCompleted(Building building)
         {
             _work.UnregisterSite(building);
-            _context.Places.RegisterBuilding(building);
+            float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
+            _context.Places.RegisterBuilding(building, BuildingEntry.PointFor(building, cell));
 
             if (building.Data.JobSlots.Count > 0)
             {
@@ -510,102 +595,62 @@ namespace Reclaim.Settlement
 
             if (building.Data.CountsAsHouse)
             {
+                _context.Housing.RegisterHouse(building);
                 MoveFamiliesIntoHouse(building);
             }
         }
 
-        /// <summary>Famílias sem casa se mudam até lotar a casa (Family Capacity do BuildingData).</summary>
+        /// <summary>Famílias sem casa (em barraca) se mudam até lotar a casa (Family Capacity do BuildingData).</summary>
         private void MoveFamiliesIntoHouse(Building house)
         {
-            float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
-            Vector3 door = BuildingEntry.PointFor(house, cell);
-            _houseResidents.TryGetValue(house, out int residents);
-
+            List<Family> homeless = new List<Family>();
             foreach (KeyValuePair<Family, FamilyHome> pair in _homes)
             {
-                if (residents >= house.Data.FamilyCapacity)
+                if (!pair.Value.IsHouse)
                 {
-                    break;
-                }
-
-                FamilyHome home = pair.Value;
-                if (home.IsHouse)
-                {
-                    continue;
-                }
-
-                if (home.Tent != null)
-                {
-                    Destroy(home.Tent);
-                    home.Tent = null;
-                }
-
-                home.House = house;
-                home.Position = door;
-                pair.Key.SetHomeless(false);
-                residents++;
-                _director.HandleMoveIn(pair.Key, house);
-                RethinkFamily(pair.Key);
-            }
-
-            _houseResidents[house] = residents;
-        }
-
-        /// <summary>Casa desfeita (Z) depois da mudança: a família volta para uma barraca.</summary>
-        private void RehouseFamiliesWhoLostTheirHouse()
-        {
-            List<Family> homeless = null;
-            foreach (KeyValuePair<Family, FamilyHome> pair in _homes)
-            {
-                if (pair.Value.LostHouse)
-                {
-                    homeless ??= new List<Family>();
                     homeless.Add(pair.Key);
                 }
             }
 
-            if (homeless == null)
+            for (int i = 0; i < homeless.Count && _context.Housing.FreeSlotsIn(house) > 0; i++)
             {
-                return;
-            }
-
-            for (int i = 0; i < homeless.Count; i++)
-            {
-                PlaceTentOnOuterRing(homeless[i]);
-                RethinkFamily(homeless[i]);
-            }
-
-            PruneHouseResidents();
-        }
-
-        private void ReleaseHouseSlot(Building house)
-        {
-            if (house != null && _houseResidents.TryGetValue(house, out int residents))
-            {
-                _houseResidents[house] = Mathf.Max(0, residents - 1);
+                MoveFamilyIntoHouse(homeless[i], house, true);
             }
         }
 
-        private void PruneHouseResidents()
+        private void MoveFamilyIntoHouse(Family family, Building house, bool announce)
         {
-            List<Building> gone = null;
-            foreach (Building house in _houseResidents.Keys)
+            FamilyHome home = _homes[family];
+            if (home.Tent != null)
             {
-                if (house == null)
+                Destroy(home.Tent);
+                home.Tent = null;
+            }
+
+            float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
+            home.House = house;
+            home.Position = BuildingEntry.PointFor(house, cell);
+            family.SetHomeless(false);
+            _context.Housing.MoveIn(family, house);
+            if (announce)
+            {
+                _director.HandleMoveIn(family, house);
+            }
+
+            RethinkFamily(family);
+        }
+
+        /// <summary>Casa desfeita (Z) depois da mudança: as famílias voltam para barracas.</summary>
+        private void RehouseFamiliesWhoLostTheirHouse()
+        {
+            List<Family> evicted = _context.Housing.PruneDestroyedHouses();
+            for (int i = 0; i < evicted.Count; i++)
+            {
+                if (_homes.ContainsKey(evicted[i]))
                 {
-                    gone ??= new List<Building>();
-                    gone.Add(house);
+                    PlaceTentOnOuterRing(evicted[i]);
+                    RethinkFamily(evicted[i]);
                 }
-            }
-
-            if (gone == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < gone.Count; i++)
-            {
-                _houseResidents.Remove(gone[i]);
             }
         }
 
@@ -766,9 +811,13 @@ namespace Reclaim.Settlement
             InputHandler input = FindAnyObjectByType<InputHandler>();
             ToolModeController tools = FindAnyObjectByType<ToolModeController>();
 
-            GameObject host = new GameObject("PainelDeTrabalho");
+            GameObject host = new GameObject("PainelDaConstrucao");
             host.transform.SetParent(transform, false);
-            host.AddComponent<WorkAssignmentPanel>().Initialize(_context, _work, input, tools);
+            host.AddComponent<BuildingInfoPanel>().Initialize(_context, _director, _buildings, input, tools);
+
+            GameObject research = new GameObject("PainelDePesquisa");
+            research.transform.SetParent(transform, false);
+            research.AddComponent<ResearchPanel>().Initialize(_context);
 
             GameObject inspector = new GameObject("PainelDoMorador");
             inspector.transform.SetParent(transform, false);

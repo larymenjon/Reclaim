@@ -77,6 +77,24 @@ namespace Reclaim.Settlement
             return root;
         }
 
+        /// <summary>Pilha de suprimentos do acampamento: caixas e toras.</summary>
+        public static GameObject CreateSupplyPile()
+        {
+            GameObject root = new GameObject("SupplyPile_Placeholder");
+            Color crate = new Color(0.5f, 0.38f, 0.22f);
+            Color metal = new Color(0.42f, 0.44f, 0.46f);
+            AddPart(root.transform, PrimitiveType.Cube, new Vector3(-0.6f, 0.4f, 0f), new Vector3(0.8f, 0.8f, 0.8f), crate);
+            AddPart(root.transform, PrimitiveType.Cube, new Vector3(0.4f, 0.3f, 0.3f), new Vector3(0.7f, 0.6f, 0.6f), metal);
+            AddPart(root.transform, PrimitiveType.Cube, new Vector3(-0.3f, 1f, 0.1f), new Vector3(0.6f, 0.45f, 0.6f), crate);
+            for (int i = 0; i < 3; i++)
+            {
+                AddPart(root.transform, PrimitiveType.Cylinder, new Vector3(0.5f, 0.15f + i * 0.25f, -0.6f), new Vector3(0.22f, 0.7f, 0.22f), new Color(0.4f, 0.26f, 0.14f))
+                    .localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+
+            return root;
+        }
+
         /// <summary>Túmulo: monte de terra e uma cruz de madeira.</summary>
         public static GameObject CreateGrave()
         {

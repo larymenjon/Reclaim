@@ -112,13 +112,14 @@ namespace Reclaim.Settlement.AI
                 return;
             }
 
-            Select(FindCitizenUnderPointer());
+            Select(PickUnderPointer(_context.Roster));
         }
 
-        private Citizen FindCitizenUnderPointer()
+        /// <summary>Morador visível mais perto do cursor na tela, ou nulo. Usado também pelo painel da construção.</summary>
+        public static Citizen PickUnderPointer(CitizenRoster roster)
         {
             Camera camera = Camera.main;
-            if (camera == null || _context.Roster == null)
+            if (camera == null || roster == null)
             {
                 return null;
             }
@@ -126,7 +127,7 @@ namespace Reclaim.Settlement.AI
             Vector2 pointer = PointerInput.Position;
             Citizen best = null;
             float bestSqr = PickRadiusPixels * PickRadiusPixels;
-            IReadOnlyList<Citizen> all = _context.Roster.All;
+            IReadOnlyList<Citizen> all = roster.All;
             for (int i = 0; i < all.Count; i++)
             {
                 Citizen citizen = all[i];
@@ -184,7 +185,8 @@ namespace Reclaim.Settlement.AI
             _subtitle.text = $"{KindLabel(citizen.Kind)}  |  {_director.FamilyLabel(citizen.Family)}";
             _details.text = $"Fazendo: {CitizenActivityNames.Display(citizen.Activity)}\n"
                             + $"Ofício: {(citizen.IsAdult ? JobTypeNames.Display(citizen.Job) : "Criança, não trabalha")}\n"
-                            + $"Moradia: {HomeLabel(citizen)}";
+                            + $"Moradia: {HomeLabel(citizen)}\n"
+                            + $"Formação: {(citizen.IsEducated ? "Formado" : $"Conhecimento {citizen.Knowledge:0}%")}";
 
             SetBar(0, citizen.Warmth, false);
             SetBar(1, citizen.Energy, false);
@@ -277,7 +279,7 @@ namespace Reclaim.Settlement.AI
             scaler.matchWidthOrHeight = 0.5f;
 
             string[] barLabels = { "Calor", "Energia", "Fome", "Saúde", "Moral" };
-            float height = 210f + barLabels.Length * BarRowHeight;
+            float height = 234f + barLabels.Length * BarRowHeight;
 
             _panel = NewRect("Panel", canvasObject.transform);
             _panel.anchorMin = _panel.anchorMax = new Vector2(1f, 1f);
@@ -296,15 +298,15 @@ namespace Reclaim.Settlement.AI
             _subtitle = NewText("Subtitle", body, 18f, FontStyles.Normal, TextSecondary);
             Place(_subtitle.rectTransform, 16f, 48f, 16f, 24f);
             _details = NewText("Details", body, 19f, FontStyles.Normal, TextPrimary);
-            Place(_details.rectTransform, 16f, 80f, 16f, 76f);
+            Place(_details.rectTransform, 16f, 80f, 16f, 100f);
 
             for (int i = 0; i < barLabels.Length; i++)
             {
-                _bars.Add(BuildBar(body, barLabels[i], 164f + i * BarRowHeight));
+                _bars.Add(BuildBar(body, barLabels[i], 188f + i * BarRowHeight));
             }
 
             _flags = NewText("Flags", body, 17f, FontStyles.Italic, WarningColor);
-            Place(_flags.rectTransform, 16f, 170f + barLabels.Length * BarRowHeight, 16f, 26f);
+            Place(_flags.rectTransform, 16f, 194f + barLabels.Length * BarRowHeight, 16f, 26f);
 
             BuildCloseButton(body);
         }

@@ -7,8 +7,10 @@ using UnityEngine;
 namespace Reclaim.Work
 {
     /// <summary>
-    /// Canteiro de uma obra em andamento: os pontos em volta da pegada onde os construtores ficam
-    /// e quem está em cada um. Mantém o Building informado de quantos estão trabalhando.
+    /// Canteiro de uma obra em andamento: os pontos em volta da pegada onde os construtores ficam,
+    /// quem está em cada um e o material. O custo já saiu do estoque no clique; os construtores
+    /// buscam esse material no armazém (ou na pilha do acampamento) e trazem para cá. A obra só
+    /// avança até a fração de material entregue.
     /// </summary>
     public class ConstructionSite
     {
@@ -16,6 +18,15 @@ namespace Reclaim.Work
         private readonly Citizen[] _occupants;
 
         public Building Building { get; }
+        public int MaterialsRequired { get; private set; }
+        public int MaterialsDelivered { get; private set; }
+        public int MaterialsInTransit { get; private set; }
+
+        /// <summary>Ainda falta material que ninguém foi buscar.</summary>
+        public bool NeedsPickup => MaterialsDelivered + MaterialsInTransit < MaterialsRequired;
+
+        /// <summary>Tem material entregue que ainda não virou obra.</summary>
+        public bool CanBuildNow => IsValid && !Building.IsWaitingForMaterials;
         public bool IsValid => Building != null && !Building.IsConstructionComplete;
         public Vector3 Center => Building != null ? Building.transform.position : Vector3.zero;
 
@@ -41,6 +52,46 @@ namespace Reclaim.Work
             Building = building;
             ComputeSpots(grid, Mathf.Max(1, maxBuilders));
             _occupants = new Citizen[_spots.Count];
+        }
+
+        /// <summary>Liga a entrega de material. Sem chamar isto, a obra não depende de material.</summary>
+        public void RequireMaterials(int units)
+        {
+            MaterialsRequired = Mathf.Max(0, units);
+            MaterialsDelivered = 0;
+            MaterialsInTransit = 0;
+            RefreshProgressCap();
+        }
+
+        /// <summary>Reserva uma carga para um construtor buscar. Devolve quanto ele vai trazer (0 = nada a buscar).</summary>
+        public int ReserveLoad(int carryCapacity)
+        {
+            int open = MaterialsRequired - MaterialsDelivered - MaterialsInTransit;
+            int load = Mathf.Clamp(open, 0, Mathf.Max(1, carryCapacity));
+            MaterialsInTransit += load;
+            return load;
+        }
+
+        public void Deliver(int load)
+        {
+            int amount = Mathf.Min(load, MaterialsInTransit);
+            MaterialsInTransit -= amount;
+            MaterialsDelivered = Mathf.Min(MaterialsRequired, MaterialsDelivered + amount);
+            RefreshProgressCap();
+        }
+
+        /// <summary>O construtor largou a carga no caminho (foi interrompido): volta a ficar disponível para busca.</summary>
+        public void CancelLoad(int load)
+        {
+            MaterialsInTransit = Mathf.Max(0, MaterialsInTransit - load);
+        }
+
+        private void RefreshProgressCap()
+        {
+            if (Building != null)
+            {
+                Building.SetProgressCap(MaterialsRequired <= 0 ? 1f : MaterialsDelivered / (float)MaterialsRequired);
+            }
         }
 
         public bool TryReserve(Citizen citizen, out Vector3 spot)

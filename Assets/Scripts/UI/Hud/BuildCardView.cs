@@ -11,7 +11,8 @@ namespace Reclaim.UI.Hud
     {
         Available,
         Selected,
-        Insufficient
+        Insufficient,
+        Locked
     }
 
     /// <summary>
@@ -41,6 +42,10 @@ namespace Reclaim.UI.Hud
         private readonly List<ResourceAmount> _costs = new List<ResourceAmount>(2);
         private Button _button;
         private Action _onClick;
+        private CanvasGroup _group;
+
+        public HudTheme Theme => theme;
+        public TMP_FontAsset Font => nameText != null ? nameText.font : null;
 
         private void Awake()
         {
@@ -94,6 +99,7 @@ namespace Reclaim.UI.Hud
             bool selected = state == BuildCardState.Selected;
             border.sprite = selected ? borderSelected : borderNormal;
             border.color = selected ? theme.Selected : theme.Border;
+            SetDimmed(state == BuildCardState.Locked);
 
             for (int i = 0; i < costSlots.Length && i < _costs.Count; i++)
             {
@@ -102,6 +108,21 @@ namespace Reclaim.UI.Hud
                 costSlots[i].amount.color = color;
                 costSlots[i].icon.color = color;
             }
+        }
+
+        /// <summary>Bloqueado: o cartão fica apagado, mas ainda clicável para mostrar o que falta.</summary>
+        private void SetDimmed(bool dimmed)
+        {
+            if (_group == null)
+            {
+                _group = GetComponent<CanvasGroup>();
+                if (_group == null)
+                {
+                    _group = gameObject.AddComponent<CanvasGroup>();
+                }
+            }
+
+            _group.alpha = dimmed ? theme.InactiveAlpha : 1f;
         }
 
         private void HandleClick() => _onClick?.Invoke();
