@@ -5,14 +5,17 @@ using UnityEngine;
 namespace Reclaim.Research
 {
     /// <summary>
-    /// Árvore de conhecimento da colônia: o que já foi pesquisado, o que está em andamento e o
-    /// progresso. Uma pesquisa por vez. Os pontos vêm dos cientistas (WorkRoutines.ResearchCycle).
+    /// Árvore de conhecimento da colônia: o que já foi pesquisado, o que está em andamento, o progresso
+    /// e a fila. Uma pesquisa por vez; trocar de pesquisa guarda o progresso da anterior. Quando a atual
+    /// termina, começa a próxima da fila. Os pontos vêm dos cientistas (WorkRoutines.ResearchCycle).
     /// </summary>
     public class ResearchSystem : MonoBehaviour
     {
         private const float RateSmoothing = 2f;
 
         private readonly HashSet<ResearchData> _completed = new HashSet<ResearchData>();
+        private readonly Dictionary<ResearchData, float> _savedPoints = new Dictionary<ResearchData, float>();
+        private readonly List<ResearchData> _queue = new List<ResearchData>();
         private ResearchCatalog _catalog;
         private float _pointsThisFrame;
 
@@ -25,14 +28,18 @@ namespace Reclaim.Research
 
         public ResearchCatalog Catalog => _catalog;
         public IReadOnlyList<ResearchData> All => _catalog != null ? _catalog.Research : Array.Empty<ResearchData>();
+        public IReadOnlyList<ResearchData> Queue => _queue;
 
         public event Action<ResearchData> OnResearchStarted;
         public event Action<ResearchData> OnResearchCompleted;
+        public event Action OnQueueChanged;
 
         public void Initialize(ResearchCatalog catalog)
         {
             _catalog = catalog;
             _completed.Clear();
+            _savedPoints.Clear();
+            _queue.Clear();
             for (int i = 0; i < All.Count; i++)
             {
                 if (All[i] != null && All[i].KnownAtStart)
@@ -75,7 +82,26 @@ namespace Reclaim.Research
             return true;
         }
 
-        /// <summary>Troca a pesquisa atual. O progresso da anterior é perdido.</summary>
+        /// <summary>Pontos já feitos numa pesquisa, inclusive numa que foi pausada.</summary>
+        public float PointsOf(ResearchData research)
+        {
+            if (research == null)
+            {
+                return 0f;
+            }
+
+            if (research == Current)
+            {
+                return CurrentPoints;
+            }
+
+            return _savedPoints.TryGetValue(research, out float saved) ? saved : 0f;
+        }
+
+        /// <summary>Posição na fila começando em 1, ou 0 se não está na fila.</summary>
+        public int QueuePosition(ResearchData research) => _queue.IndexOf(research) + 1;
+
+        /// <summary>Troca a pesquisa atual. O progresso da anterior fica guardado para quando ela voltar.</summary>
         public bool TryStart(ResearchData research)
         {
             if (!IsAvailable(research) || research == Current)
@@ -83,14 +109,51 @@ namespace Reclaim.Research
                 return false;
             }
 
+            SaveCurrent();
             Current = research;
-            CurrentPoints = 0f;
+            CurrentPoints = _savedPoints.TryGetValue(research, out float saved) ? saved : 0f;
+            _savedPoints.Remove(research);
+            if (_queue.Remove(research))
+            {
+                OnQueueChanged?.Invoke();
+            }
+
             OnResearchStarted?.Invoke(research);
+            return true;
+        }
+
+        /// <summary>Põe no fim da fila. Sem nada em andamento, começa direto.</summary>
+        public bool Enqueue(ResearchData research)
+        {
+            if (!IsAvailable(research) || research == Current || _queue.Contains(research))
+            {
+                return false;
+            }
+
+            if (Current == null)
+            {
+                return TryStart(research);
+            }
+
+            _queue.Add(research);
+            OnQueueChanged?.Invoke();
+            return true;
+        }
+
+        public bool Dequeue(ResearchData research)
+        {
+            if (!_queue.Remove(research))
+            {
+                return false;
+            }
+
+            OnQueueChanged?.Invoke();
             return true;
         }
 
         public void Cancel()
         {
+            SaveCurrent();
             Current = null;
             CurrentPoints = 0f;
         }
@@ -111,9 +174,11 @@ namespace Reclaim.Research
 
             ResearchData done = Current;
             _completed.Add(done);
+            _savedPoints.Remove(done);
             Current = null;
             CurrentPoints = 0f;
             OnResearchCompleted?.Invoke(done);
+            StartNextInQueue();
         }
 
         /// <summary>Segundos de jogo estimados para concluir no ritmo atual, ou -1 se ninguém está pesquisando.</summary>
@@ -125,6 +190,34 @@ namespace Reclaim.Research
             }
 
             return (Current.ResearchPoints - CurrentPoints) / PointsPerSecond;
+        }
+
+        private void SaveCurrent()
+        {
+            if (Current != null && CurrentPoints > 0f)
+            {
+                _savedPoints[Current] = CurrentPoints;
+            }
+        }
+
+        private void StartNextInQueue()
+        {
+            bool changed = false;
+            while (_queue.Count > 0)
+            {
+                ResearchData next = _queue[0];
+                _queue.RemoveAt(0);
+                changed = true;
+                if (TryStart(next))
+                {
+                    break;
+                }
+            }
+
+            if (changed)
+            {
+                OnQueueChanged?.Invoke();
+            }
         }
     }
 }

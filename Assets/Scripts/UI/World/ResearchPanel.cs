@@ -3,6 +3,7 @@ using Reclaim.Construction;
 using Reclaim.Input;
 using Reclaim.Research;
 using Reclaim.Settlement;
+using Reclaim.UI.Hud;
 using Reclaim.Work;
 using TMPro;
 using UnityEngine;
@@ -32,12 +33,17 @@ namespace Reclaim.UI.World
         private ResearchCategory _category = ResearchCategory.RawMaterials;
         private float _nextRefresh;
 
-        public bool IsOpen => _root != null && _root.gameObject.activeSelf;
+        public bool IsOpen => ResearchWindowView.Instance != null ? ResearchWindowView.Instance.IsOpen : _root != null && _root.gameObject.activeSelf;
 
         public void Initialize(SettlementContext context)
         {
             _context = context;
             _research = context.Research;
+            if (ResearchWindowView.Instance != null)
+            {
+                // A HUD do redesign tem a janela do Figma; este painel antigo só repassa.
+                ResearchWindowView.Instance.Initialize(context);
+            }
 
             Canvas canvas = RuntimeUiKit.CreateCanvas(transform, "ResearchCanvas", 60);
             _root = RuntimeUiKit.Rect("Âncora", canvas.transform);
@@ -70,7 +76,7 @@ namespace Reclaim.UI.World
                 return;
             }
 
-            if (PointerInput.KeyPressedThisFrame(Key.Escape))
+            if (PointerInput.ConsumeEscape())
             {
                 Close();
                 return;
@@ -85,6 +91,12 @@ namespace Reclaim.UI.World
 
         public void Open()
         {
+            if (ResearchWindowView.Instance != null)
+            {
+                ResearchWindowView.Instance.Open();
+                return;
+            }
+
             _root.gameObject.SetActive(true);
             RebuildTabs();
             RebuildList();
@@ -93,6 +105,11 @@ namespace Reclaim.UI.World
 
         public void Close()
         {
+            if (ResearchWindowView.Instance != null)
+            {
+                ResearchWindowView.Instance.Close();
+            }
+
             _root.gameObject.SetActive(false);
         }
 

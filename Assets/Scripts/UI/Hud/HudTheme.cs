@@ -25,6 +25,8 @@ namespace Reclaim.UI.Hud
         [Header("Acentos")]
         [SerializeField] private Color accent = new Color32(0xC0, 0x61, 0x2E, 0xFF);
         [SerializeField] private Color moss = new Color32(0x7F, 0x8C, 0x4B, 0xFF);
+        [Tooltip("Fundo de um item em andamento (nó de pesquisa pesquisando).")]
+        [SerializeField] private Color accentBackground = new Color32(0x3A, 0x22, 0x16, 0xFF);
 
         [Header("Estados")]
         [SerializeField] private Color good = new Color32(0x67, 0xA8, 0x52, 0xFF);
@@ -51,6 +53,7 @@ namespace Reclaim.UI.Hud
         public Color Border => border;
         public Color BorderSubtle => borderSubtle;
         public Color Accent => accent;
+        public Color AccentBackground => accentBackground;
         public Color Moss => moss;
         public Color Good => good;
         public Color Critical => critical;

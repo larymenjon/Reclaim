@@ -33,6 +33,9 @@ namespace Reclaim.EditorTools
         private static readonly Vector2 BottomRight = new Vector2(1f, 0f);
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
+        // ◆ Menu da doca; o menu de pausa liga nele depois que a doca existe.
+        private static Button _menuButton;
+
         [MenuItem("Reclaim/Criar HUD do redesign")]
         public static void Build()
         {
@@ -82,6 +85,8 @@ namespace Reclaim.EditorTools
             BuildTopBar(kit, root, context);
             BuildHangingTabs(kit, root);
             BuildLeaderPanel(kit, root, context);
+            BuildObjectives(kit, root);
+            BuildStyle(kit, root);
             EventCardView eventCard = BuildEventCard(kit, root, context);
             NotificationFeedView feed = BuildNotifications(kit, root);
             BuildDayNight(kit, root, context);
@@ -91,6 +96,8 @@ namespace Reclaim.EditorTools
             BuildDock(kit, root, context, buildings);
             BuildFeedbackRouter(kit, root, context, feed, toast);
             eventCard.transform.SetAsLastSibling();
+            BuildResearchWindow(kit, root);
+            BuildPauseMenu(kit, root, context);
 
             Undo.RegisterCreatedObjectUndo(root.gameObject, "Criar HUD do redesign");
             DisableLegacyHud();
@@ -237,6 +244,428 @@ namespace Reclaim.EditorTools
             Set(view, "healthFill", health);
             Set(view, "hungerFill", hunger);
             Set(view, "hopeFill", hope);
+        }
+
+        /// <summary>Cores, fontes e formas para peças criadas por código fora do Canvas (rótulos sobre as obras).</summary>
+        private static void BuildStyle(HudKit kit, RectTransform root)
+        {
+            HudStyle style = root.gameObject.AddComponent<HudStyle>();
+            Set(style, "theme", kit.Theme);
+            Set(style, "semiBold", kit.SemiBold);
+            Set(style, "bold", kit.Bold);
+            Set(style, "border", kit.Shape("Borda1px_9s"));
+            Set(style, "white", kit.Shape("Branco"));
+        }
+
+        /// <summary>
+        /// Pendências do começo da partida. O Figma não tem esta peça; segue o cartão da HUD (fundo elevado, borda,
+        /// faixa de destaque em cima) e fica embaixo do painel do líder, longe das notificações.
+        /// </summary>
+        private static void BuildObjectives(HudKit kit, RectTransform root)
+        {
+            HudTheme theme = kit.Theme;
+            Vector2 topRight = new Vector2(1f, 1f);
+            RectTransform holder = HudKit.Place(HudKit.Rect("Pendências", root), topRight, topRight, new Vector2(-28f, -250f), new Vector2(330f, 0f));
+            ObjectivesPanelView view = holder.gameObject.AddComponent<ObjectivesPanelView>();
+
+            Image card = kit.Image(holder, "Cartão", null, theme.PanelRaised, raycast: true);
+            HudKit.Place(card.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(330f, 0f));
+            HudKit.Column(card.gameObject, 8f, TextAnchor.UpperLeft, new RectOffset(18, 18, 16, 16));
+            HudKit.Fit(card.gameObject, false, true);
+            kit.Border(card.transform, theme.Border);
+            Shadow shadow = card.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+            Image stripe = kit.Image(card.transform, "Faixa", null, theme.Accent);
+            HudKit.Place(stripe.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(0f, 3f));
+            stripe.rectTransform.anchorMax = Vector2.one;
+            HudKit.IgnoreLayout(stripe.gameObject);
+
+            RectTransform header = HudKit.Rect("Cabeçalho", card.transform);
+            HudKit.Row(header.gameObject, 8f, TextAnchor.MiddleLeft, controlWidth: true, controlHeight: true);
+            HudKit.FixedSize(header.gameObject, -1f, 18f);
+            TextMeshProUGUI title = kit.Text(header, "Título", "Pendências", kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.MidlineLeft, 8f, upperCase: true);
+            HudKit.FixedSize(title.gameObject, -1f, -1f, 1f);
+            TextMeshProUGUI total = kit.Text(header, "Total", "0/5", kit.Bold, 14f, theme.TextTertiary, TextAlignmentOptions.MidlineRight);
+
+            var serialized = new SerializedObject(view);
+            SerializedProperty rows = serialized.FindProperty("rows");
+            const int rowCount = 6;
+            rows.arraySize = rowCount;
+            for (int i = 0; i < rowCount; i++)
+            {
+                RectTransform row = HudKit.Rect($"Pendência {i + 1}", card.transform);
+                HudKit.Row(row.gameObject, 10f, TextAnchor.MiddleLeft, controlWidth: true, controlHeight: true);
+                HudKit.FixedSize(row.gameObject, -1f, 22f);
+
+                Image box = kit.Image(row, "Caixa", kit.Shape("Borda2px_9s"), theme.Border);
+                HudKit.FixedSize(box.gameObject, 16f, 16f, 0f);
+                Image check = kit.Image(box.transform, "Marca", kit.Icon("acao_aceitar"), theme.Good);
+                HudKit.Place(check.rectTransform, Center, Center, Vector2.zero, new Vector2(14f, 14f));
+
+                TextMeshProUGUI label = kit.Text(row, "Texto", "Pendência", kit.Regular, 16f, theme.TextPrimary);
+                HudKit.FixedSize(label.gameObject, -1f, -1f, 1f);
+                TextMeshProUGUI count = kit.Text(row, "Contagem", "0/1", kit.Bold, 16f, theme.TextSecondary, TextAlignmentOptions.MidlineRight);
+
+                SerializedProperty entry = rows.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("Root").objectReferenceValue = row.gameObject;
+                entry.FindPropertyRelative("Box").objectReferenceValue = box;
+                entry.FindPropertyRelative("Check").objectReferenceValue = check;
+                entry.FindPropertyRelative("Label").objectReferenceValue = label;
+                entry.FindPropertyRelative("Count").objectReferenceValue = count;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            TextMeshProUGUI hint = kit.Text(card.transform, "Dica", "", kit.Regular, 13f, theme.TextTertiary, TextAlignmentOptions.TopLeft, wrap: true);
+
+            Set(view, "theme", theme);
+            Set(view, "panel", card.gameObject);
+            Set(view, "totalText", total);
+            Set(view, "hintText", hint);
+        }
+
+        // ---------- Janela de Pesquisa (06c) ----------
+
+        /// <summary>
+        /// Janela de Pesquisa do Figma: véu sobre a HUD, janela 1600×700 com cabeçalho, árvore por tier e detalhe.
+        /// As colunas e os cartões são clonados em jogo a partir dos modelos, porque dependem do catálogo.
+        /// </summary>
+        private static void BuildResearchWindow(HudKit kit, RectTransform root)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform holder = HudKit.Stretch(HudKit.Rect("Janela de Pesquisa", root));
+            ResearchWindowView view = holder.gameObject.AddComponent<ResearchWindowView>();
+
+            RectTransform content = HudKit.Stretch(HudKit.Rect("Conteúdo", holder));
+            Image veil = kit.Image(content, "Véu", null, new Color(theme.PanelSunken.r, theme.PanelSunken.g, theme.PanelSunken.b, 0.72f), raycast: true);
+            HudKit.Stretch(veil.rectTransform);
+
+            Image window = kit.Image(content, "Janela", null, theme.Panel, raycast: true);
+            HudKit.Place(window.rectTransform, Center, Center, Vector2.zero, new Vector2(1600f, 700f));
+            kit.Border(window.transform, theme.Border);
+            Shadow shadow = window.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+
+            // Cabeçalho de janela
+            Image icon = kit.Image(window.transform, "Ícone", kit.Icon("construcao_ciencia"), theme.Selected);
+            HudKit.Place(icon.rectTransform, TopLeft, new Vector2(0f, 0.5f), new Vector2(33f, -57f), new Vector2(36f, 36f));
+            TextMeshProUGUI title = kit.Text(window.transform, "Título", "Pesquisa", kit.Black, 44f, theme.TextPrimary, TextAlignmentOptions.BottomLeft, 2f, upperCase: true);
+            HudKit.Place(title.rectTransform, TopLeft, TopLeft, new Vector2(85f, -20f), new Vector2(700f, 48f));
+            TextMeshProUGUI subtitle = kit.Text(window.transform, "Subtítulo", "", kit.Body, 14f, theme.TextSecondary, TextAlignmentOptions.TopLeft);
+            HudKit.Place(subtitle.rectTransform, TopLeft, TopLeft, new Vector2(85f, -70f), new Vector2(1300f, 20f));
+
+            Image closeArea = kit.Image(window.transform, "Fechar", null, new Color(0f, 0f, 0f, 0f), raycast: true);
+            HudKit.Place(closeArea.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-20f, -57f), new Vector2(72f, 36f));
+            TextMeshProUGUI esc = kit.Text(closeArea.transform, "Esc", "Esc", kit.SemiBold, 12f, theme.TextTertiary, TextAlignmentOptions.MidlineRight, 8f, upperCase: true);
+            HudKit.Place(esc.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(36f, 16f));
+            Image closeIcon = kit.Image(closeArea.transform, "X", kit.Icon("acao_recusar"), theme.TextSecondary);
+            HudKit.Place(closeIcon.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(24f, 24f));
+            Button close = closeArea.gameObject.AddComponent<Button>();
+            close.targetGraphic = closeIcon;
+
+            Image divider = kit.Image(window.transform, "Divisória", null, theme.BorderSubtle);
+            HudKit.Place(divider.rectTransform, TopLeft, TopLeft, new Vector2(1f, -112f), new Vector2(0f, 1f));
+            divider.rectTransform.anchorMax = new Vector2(1f, 1f);
+            divider.rectTransform.offsetMax = new Vector2(-1f, -112f);
+
+            // Árvore: uma coluna por tier
+            RectTransform tree = HudKit.Place(HudKit.Rect("Árvore", window.transform), TopLeft, TopLeft, new Vector2(33f, -137f), new Vector2(1022f, 538f));
+            HudKit.Row(tree.gameObject, 40f, TextAnchor.UpperLeft, controlWidth: true, controlHeight: true);
+
+            RectTransform column = HudKit.Rect("Modelo de coluna", tree);
+            HudKit.Column(column.gameObject, 16f, TextAnchor.UpperLeft);
+            TextMeshProUGUI columnTitle = kit.Text(column, "Título", "Tier I", kit.Bold, 14f, theme.TextTertiary, TextAlignmentOptions.TopLeft, 10f, upperCase: true);
+            HudKit.FixedSize(columnTitle.gameObject, -1f, 25f);
+
+            ResearchNodeView node = BuildResearchNode(kit, window.transform);
+
+            // Detalhe da pesquisa escolhida
+            Image detail = kit.Image(window.transform, "Detalhe", null, theme.PanelRaised);
+            HudKit.Place(detail.rectTransform, TopLeft, TopLeft, new Vector2(1087f, -137f), new Vector2(480f, 530f));
+            kit.Border(detail.transform, theme.BorderSubtle);
+            HudKit.Column(detail.gameObject, 16f, TextAnchor.UpperLeft, new RectOffset(24, 24, 20, 20));
+
+            kit.Text(detail.transform, "Selecionado", "Selecionado", kit.Bold, 14f, theme.TextTertiary, TextAlignmentOptions.TopLeft, 10f, upperCase: true);
+            TextMeshProUGUI detailName = kit.Text(detail.transform, "Nome", "Pesquisa", kit.Black, 44f, theme.TextPrimary, TextAlignmentOptions.MidlineLeft, 2f, upperCase: true);
+            detailName.enableAutoSizing = true;
+            detailName.fontSizeMin = 26f;
+            detailName.fontSizeMax = 44f;
+            HudKit.FixedSize(detailName.gameObject, -1f, 46f);
+            TextMeshProUGUI description = kit.Text(detail.transform, "Descrição", "", kit.Body, 18f, theme.TextSecondary, TextAlignmentOptions.TopLeft, wrap: true);
+            description.overflowMode = TextOverflowModes.Overflow;
+
+            TextMeshProUGUI cost = ResearchDetailRow(kit, detail.transform, "Custo");
+            TextMeshProUGUI time = ResearchDetailRow(kit, detail.transform, "Tempo");
+            TextMeshProUGUI requires = ResearchDetailRow(kit, detail.transform, "Requer");
+            TextMeshProUGUI unlocks = ResearchDetailRow(kit, detail.transform, "Libera");
+
+            TextMeshProUGUI note = kit.Text(detail.transform, "Aviso", "", kit.Body, 14f, theme.Warning, TextAlignmentOptions.TopLeft, wrap: true);
+            note.overflowMode = TextOverflowModes.Overflow;
+
+            RectTransform actions = HudKit.Rect("Ações", detail.transform);
+            HudKit.Row(actions.gameObject, 10f, TextAnchor.MiddleLeft, controlWidth: true, controlHeight: false);
+            HudKit.FixedSize(actions.gameObject, -1f, 48f);
+            Button start = ChamferButton(kit, actions, "Pesquisar", true, out TextMeshProUGUI startLabel);
+            Button queue = ChamferButton(kit, actions, "Colocar na fila", false, out TextMeshProUGUI queueLabel);
+
+            Set(view, "theme", theme);
+            Set(view, "window", content.gameObject);
+            Set(view, "subtitle", subtitle);
+            Set(view, "closeButton", close);
+            Set(view, "tree", tree);
+            Set(view, "columnTemplate", column);
+            Set(view, "nodeTemplate", node);
+            Set(view, "iconDone", kit.Icon("acao_aceitar"));
+            Set(view, "iconResearch", kit.Icon("construcao_ciencia"));
+            Set(view, "iconLocked", kit.Icon("acao_recusar"));
+            Set(view, "borderThin", kit.Shape("Borda1px_9s"));
+            Set(view, "borderThick", kit.Shape("Borda2px_9s"));
+            Set(view, "detailName", detailName);
+            Set(view, "detailDescription", description);
+            Set(view, "costValue", cost);
+            Set(view, "timeValue", time);
+            Set(view, "requiresValue", requires);
+            Set(view, "unlocksValue", unlocks);
+            Set(view, "note", note);
+            Set(view, "startButton", start);
+            Set(view, "startLabel", startLabel);
+            Set(view, "queueButton", queue);
+            Set(view, "queueLabel", queueLabel);
+            content.gameObject.SetActive(false);
+        }
+
+        /// <summary>Menu de pausa (Figma 05a) e diálogo de sair (05e), por cima de toda a HUD.</summary>
+        private static void BuildPauseMenu(HudKit kit, RectTransform root, SceneRefs refs)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform holder = HudKit.Stretch(HudKit.Rect("Menu de Pausa", root));
+            PauseMenuView view = holder.gameObject.AddComponent<PauseMenuView>();
+
+            RectTransform content = HudKit.Stretch(HudKit.Rect("Conteúdo", holder));
+            Image veil = kit.Image(content, "Véu", null, new Color(theme.PanelSunken.r, theme.PanelSunken.g, theme.PanelSunken.b, 0.72f), raycast: true);
+            HudKit.Stretch(veil.rectTransform);
+
+            Image panel = kit.Image(content, "Menu de pausa", null, theme.Panel, raycast: true);
+            HudKit.Place(panel.rectTransform, Center, Center, Vector2.zero, new Vector2(600f, 803f));
+            AddShadow(panel.gameObject);
+            TopStripe(kit, panel.transform, theme.Accent);
+
+            TextMeshProUGUI title = kit.Text(panel.transform, "Pausado", "Pausado", kit.Black, 72f, theme.TextPrimary, TextAlignmentOptions.BottomLeft, 6f, upperCase: true);
+            HudKit.Place(title.rectTransform, TopLeft, TopLeft, new Vector2(40f, -52f), new Vector2(520f, 72f));
+            TextMeshProUGUI subtitle = kit.Text(panel.transform, "Colônia e data", "Greenday · Ano 1 · Dia 32 · Verão", kit.Bold, 22f, theme.TextSecondary,
+                TextAlignmentOptions.TopLeft, 4f, upperCase: true);
+            HudKit.Place(subtitle.rectTransform, TopLeft, TopLeft, new Vector2(40f, -132f), new Vector2(520f, 25f));
+            TextMeshProUGUI saveNote = kit.Text(panel.transform, "Save", "", kit.Body, 14f, theme.TextTertiary, TextAlignmentOptions.TopLeft);
+            HudKit.Place(saveNote.rectTransform, TopLeft, TopLeft, new Vector2(40f, -165f), new Vector2(520f, 19f));
+
+            string[] labels = { "Continuar", "Salvar jogo", "Carregar jogo", "Opções", "Controles", "Sair para o menu", "Sair do jogo" };
+            var items = new Reclaim.UI.Menus.MenuItemView[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                items[i] = PauseItem(kit, panel.transform, labels[i], -220f - i * 72f);
+            }
+
+            TextMeshProUGUI hint = kit.Text(panel.transform, "Dica", "Esc volta ao jogo · o tempo fica parado enquanto este menu estiver aberto",
+                kit.Body, 14f, theme.TextTertiary, TextAlignmentOptions.TopLeft);
+            HudKit.Place(hint.rectTransform, TopLeft, TopLeft, new Vector2(40f, -744f), new Vector2(520f, 19f));
+
+            // Diálogo de confirmação, tipo Perigo
+            RectTransform dialog = HudKit.Stretch(HudKit.Rect("Diálogo", content));
+            Image dialogVeil = kit.Image(dialog, "Véu do diálogo", null, new Color(theme.PanelSunken.r, theme.PanelSunken.g, theme.PanelSunken.b, 0.6f), raycast: true);
+            HudKit.Stretch(dialogVeil.rectTransform);
+            Image box = kit.Image(dialog, "Diálogo de confirmação", null, theme.Panel, raycast: true);
+            HudKit.Place(box.rectTransform, Center, Center, Vector2.zero, new Vector2(620f, 248f));
+            AddShadow(box.gameObject);
+            TopStripe(kit, box.transform, theme.Critical);
+
+            TextMeshProUGUI dialogTitle = kit.Text(box.transform, "Título", "Sair sem salvar?", kit.Black, 44f, theme.TextPrimary, TextAlignmentOptions.BottomLeft, 2f, upperCase: true);
+            HudKit.Place(dialogTitle.rectTransform, TopLeft, TopLeft, new Vector2(32f, -36f), new Vector2(556f, 46f));
+            TextMeshProUGUI dialogText = kit.Text(box.transform, "Texto", "", kit.Body, 18f, theme.TextSecondary, TextAlignmentOptions.TopLeft, wrap: true);
+            HudKit.Place(dialogText.rectTransform, TopLeft, TopLeft, new Vector2(32f, -102f), new Vector2(556f, 50f));
+            dialogText.overflowMode = TextOverflowModes.Overflow;
+
+            RectTransform buttons = HudKit.Place(HudKit.Rect("Botões", box.transform), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 28f), new Vector2(556f, 48f));
+            HudKit.Row(buttons.gameObject, 12f, TextAnchor.MiddleRight, controlWidth: true, controlHeight: false);
+            Button cancel = ChamferButton(kit, buttons, "Cancelar", theme.Panel, theme.Border, theme.TextPrimary, out _);
+            Button saveAndExit = ChamferButton(kit, buttons, "Salvar e sair", theme.PanelRaised, theme.Border, theme.TextPrimary, out _);
+            Button confirm = ChamferButton(kit, buttons, "Sair sem salvar", theme.PanelRaised, theme.Critical, theme.Critical, out TextMeshProUGUI confirmLabel);
+
+            Set(view, "clock", refs.Clock);
+            Set(view, "tools", refs.Tools);
+            Set(view, "window", content.gameObject);
+            Set(view, "subtitle", subtitle);
+            Set(view, "saveNote", saveNote);
+            Set(view, "menuButton", _menuButton);
+            Set(view, "continueItem", items[0]);
+            Set(view, "saveItem", items[1]);
+            Set(view, "loadItem", items[2]);
+            Set(view, "optionsItem", items[3]);
+            Set(view, "controlsItem", items[4]);
+            Set(view, "exitToMenuItem", items[5]);
+            Set(view, "exitGameItem", items[6]);
+            Set(view, "dialog", dialog.gameObject);
+            Set(view, "dialogTitle", dialogTitle);
+            Set(view, "dialogText", dialogText);
+            Set(view, "dialogCancel", cancel);
+            Set(view, "dialogSaveAndExit", saveAndExit);
+            Set(view, "dialogConfirm", confirm);
+            Set(view, "dialogConfirmLabel", confirmLabel);
+            dialog.gameObject.SetActive(false);
+            content.gameObject.SetActive(false);
+        }
+
+        /// <summary>"Item de menu" do Figma, o mesmo do menu principal: Black 44, Ativo com degradê laranja e filete à esquerda.</summary>
+        private static Reclaim.UI.Menus.MenuItemView PauseItem(HudKit kit, Transform parent, string text, float y)
+        {
+            HudTheme theme = kit.Theme;
+            Image item = kit.Image(parent, $"Item {text}", null, new Color(0f, 0f, 0f, 0f), raycast: true);
+            HudKit.Place(item.rectTransform, TopLeft, TopLeft, new Vector2(40f, y), new Vector2(520f, 64f));
+
+            Image highlight = kit.Image(item.transform, "Destaque", kit.Shape("Gradiente"), new Color(theme.Accent.r, theme.Accent.g, theme.Accent.b, 0.28f));
+            highlight.preserveAspect = false;
+            HudKit.Stretch(highlight.rectTransform);
+            Image bar = kit.Image(item.transform, "Filete", null, theme.Accent);
+            HudKit.Place(bar.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(5f, 0f));
+            bar.rectTransform.anchorMax = new Vector2(0f, 1f);
+            highlight.enabled = false;
+            bar.enabled = false;
+
+            TextMeshProUGUI label = kit.Text(item.transform, "Rótulo", text, kit.Black, 44f, theme.TextSecondary, TextAlignmentOptions.MidlineLeft, 2f, upperCase: true);
+            HudKit.Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(24f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-24f, 0f);
+
+            var view = item.gameObject.AddComponent<Reclaim.UI.Menus.MenuItemView>();
+            Set(view, "theme", theme);
+            Set(view, "highlight", highlight);
+            Set(view, "accentBar", bar);
+            Set(view, "label", label);
+            return view;
+        }
+
+        private static void TopStripe(HudKit kit, Transform parent, Color color)
+        {
+            Image stripe = kit.Image(parent, "Faixa", null, color);
+            HudKit.Place(stripe.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(0f, 4f));
+            stripe.rectTransform.anchorMax = new Vector2(1f, 1f);
+        }
+
+        private static void AddShadow(GameObject go)
+        {
+            Shadow shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+        }
+
+        /// <summary>Modelo do "Nó de pesquisa": tier e ícone em cima, nome, detalhe, barra e progresso.</summary>
+        private static ResearchNodeView BuildResearchNode(HudKit kit, Transform parent)
+        {
+            HudTheme theme = kit.Theme;
+            Image background = kit.Image(parent, "Modelo de nó", null, theme.PanelRaised, raycast: true);
+            HudKit.Place(background.rectTransform, TopLeft, TopLeft, Vector2.zero, new Vector2(260f, 112f));
+            ResearchNodeView node = background.gameObject.AddComponent<ResearchNodeView>();
+            node.Background = background;
+            node.Group = background.gameObject.AddComponent<CanvasGroup>();
+            node.Layout = HudKit.FixedSize(background.gameObject, 260f, -1f, 0f);
+            HudKit.Column(background.gameObject, 6f, TextAnchor.UpperLeft, new RectOffset(16, 16, 14, 14));
+            node.Border = kit.Border(background.transform, theme.Good, thick: true);
+
+            RectTransform top = HudKit.Rect("Topo", background.transform);
+            HudKit.Row(top.gameObject, 8f, TextAnchor.MiddleLeft, controlWidth: true, controlHeight: true);
+            HudKit.FixedSize(top.gameObject, -1f, 24f);
+            node.Tier = kit.Text(top, "Tier", "Tier I", kit.SemiBold, 12f, theme.TextTertiary, TextAlignmentOptions.MidlineLeft, 8f, upperCase: true);
+            HudKit.FixedSize(node.Tier.gameObject, -1f, -1f, 1f);
+            node.Icon = kit.Image(top, "Ícone", kit.Icon("acao_aceitar"), theme.Good);
+            HudKit.FixedSize(node.Icon.gameObject, 24f, 24f, 0f);
+
+            node.Name = kit.Text(background.transform, "Nome", "Pesquisa", kit.Bold, 22f, theme.TextPrimary, TextAlignmentOptions.TopLeft, 4f, upperCase: true, wrap: true);
+            node.Name.overflowMode = TextOverflowModes.Overflow;
+            node.Detail = kit.Text(background.transform, "Detalhe", "", kit.Body, 14f, theme.TextSecondary, TextAlignmentOptions.TopLeft, wrap: true);
+            node.Detail.overflowMode = TextOverflowModes.Overflow;
+
+            Image bar = kit.Image(background.transform, "Barra", null, theme.PanelSunken);
+            HudKit.FixedSize(bar.gameObject, -1f, 10f);
+            kit.Border(bar.transform, theme.Border);
+            Image fill = kit.Image(bar.transform, "Preenchimento", null, theme.Warning);
+            fill.rectTransform.anchorMin = Vector2.zero;
+            fill.rectTransform.anchorMax = new Vector2(0.6f, 1f);
+            fill.rectTransform.offsetMin = Vector2.zero;
+            fill.rectTransform.offsetMax = Vector2.zero;
+            node.Bar = bar.gameObject;
+            node.BarFill = fill.rectTransform;
+
+            node.Progress = kit.Text(background.transform, "Progresso", "60% · 2 dias", kit.SemiBold, 12f, theme.Selected, TextAlignmentOptions.TopLeft, 8f, upperCase: true);
+
+            node.Button = background.gameObject.AddComponent<Button>();
+            node.Button.targetGraphic = background;
+            ColorBlock colors = node.Button.colors;
+            colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            node.Button.colors = colors;
+            node.Button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return node;
+        }
+
+        /// <summary>Linha "Custo / Tempo / Requer / Libera": rótulo à esquerda, valor à direita, filete embaixo.</summary>
+        private static TextMeshProUGUI ResearchDetailRow(HudKit kit, Transform parent, string label)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform row = HudKit.Rect(label, parent);
+            HudKit.FixedSize(row.gameObject, -1f, 34f);
+            TextMeshProUGUI name = kit.Text(row, "Rótulo", label, kit.Bold, 14f, theme.TextTertiary, TextAlignmentOptions.MidlineLeft, 10f, upperCase: true);
+            HudKit.Stretch(name.rectTransform);
+            TextMeshProUGUI value = kit.Text(row, "Valor", "", kit.Bold, 14f, theme.TextPrimary, TextAlignmentOptions.MidlineRight, 10f, upperCase: true);
+            HudKit.Stretch(value.rectTransform);
+            value.rectTransform.offsetMin = new Vector2(96f, 0f);
+            value.enableAutoSizing = true;
+            value.fontSizeMin = 10f;
+            value.fontSizeMax = 14f;
+            Image line = kit.Image(row, "Filete", null, theme.BorderSubtle);
+            HudKit.Place(line.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(0f, 1f));
+            line.rectTransform.anchorMax = new Vector2(1f, 0f);
+            return value;
+        }
+
+        /// <summary>Componente "Botão" do Figma: cantos chanfrados, Primário laranja ou Secundário escuro, 48 de altura.</summary>
+        private static Button ChamferButton(HudKit kit, RectTransform parent, string text, bool primary, out TextMeshProUGUI label)
+        {
+            HudTheme theme = kit.Theme;
+            return primary
+                ? ChamferButton(kit, parent, text, theme.Accent, theme.Selected, theme.TextInverse, out label)
+                : ChamferButton(kit, parent, text, theme.PanelRaised, theme.Border, theme.TextPrimary, out label);
+        }
+
+        /// <summary>Variante com cores livres, como o Perigo (borda e texto vermelhos) do diálogo de sair.</summary>
+        private static Button ChamferButton(HudKit kit, RectTransform parent, string text, Color fillColor, Color borderColor, Color labelColor,
+            out TextMeshProUGUI label)
+        {
+            RectTransform rect = HudKit.Rect($"Botão {text}", parent);
+            rect.sizeDelta = new Vector2(160f, 48f);
+            Image fill = rect.gameObject.AddComponent<Image>();
+            fill.sprite = kit.Shape("Chanfro_9s");
+            fill.type = Image.Type.Sliced;
+            fill.color = fillColor;
+            Image border = kit.Image(rect, "Borda", kit.Shape("ChanfroBorda_9s"), borderColor);
+            border.type = Image.Type.Sliced;
+            HudKit.Stretch(border.rectTransform);
+            HudKit.IgnoreLayout(border.gameObject);
+
+            HudKit.Row(rect.gameObject, 8f, TextAnchor.MiddleCenter, new RectOffset(24, 24, 0, 0), controlWidth: true, controlHeight: false);
+            label = kit.Text(rect, "Rótulo", text, kit.ExtraBold, 18f, labelColor, TextAlignmentOptions.Center, 10f, upperCase: true);
+
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = fill;
+            ColorBlock colors = button.colors;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f);
+            button.colors = colors;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return button;
         }
 
         private static Image LeaderBar(HudKit kit, Transform card, string label, int row, Color color)
@@ -581,9 +1010,9 @@ namespace Reclaim.EditorTools
         private static ToastView BuildToast(HudKit kit, RectTransform root, SceneRefs refs)
         {
             HudTheme theme = kit.Theme;
-            // Acima da fileira de cartões, para não cobrir o cartão bloqueado que gerou o aviso.
+            // Como no Figma 03b: entre a moldura dos cartões e a faixa de informação.
             RectTransform holder = HudKit.Place(HudKit.Rect("Aviso rápido", root), BottomCenter, BottomCenter,
-                new Vector2(0f, CardsBottom + 186f + 12f), new Vector2(600f, 39f));
+                new Vector2(0f, ToastBottom), new Vector2(600f, 39f));
             ToastView view = holder.gameObject.AddComponent<ToastView>();
 
             Image info = kit.Image(holder, "Info", null, theme.PanelSunken);
@@ -606,7 +1035,11 @@ namespace Reclaim.EditorTools
 
         private const float DockBottom = 28f;
         private const float DockHeight = 124f;
-        private const float CardsBottom = DockBottom + DockHeight + 16f;
+        // Alturas do Figma 03b e 03c, medidas a partir da borda de baixo da tela.
+        private const float InfoBottom = 166f;
+        private const float ToastBottom = 213f;
+        private const float CardsBottom = 266f;
+        private const float QuickMenuBottom = 166f;
 
         /// <summary>Um botão redondo da doca, na ordem do Figma.</summary>
         private sealed class DockSlotSpec
@@ -625,17 +1058,22 @@ namespace Reclaim.EditorTools
             RectTransform dock = HudKit.Place(HudKit.Rect("Doca de construção", root), BottomCenter, BottomCenter, new Vector2(0f, DockBottom), new Vector2(924f, DockHeight));
             BuildDockView view = dock.gameObject.AddComponent<BuildDockView>();
 
-            // Cartões abertos ficam numa fileira acima da doca.
-            RectTransform cards = HudKit.Place(HudKit.Rect("Cartões de construção", root), BottomCenter, BottomCenter, new Vector2(0f, CardsBottom), new Vector2(0f, 186f));
-            HudKit.Row(cards.gameObject, 8f, TextAnchor.LowerCenter, controlWidth: false);
-            HudKit.Fit(cards.gameObject, true, false);
+            // Cartões abertos ficam numa moldura acima da doca (Figma 03b: fundo do painel, borda e 13 px de folga).
+            Image cardsPanel = kit.Image(root, "Cartões de construção", null, kit.Theme.Panel, raycast: true);
+            RectTransform cards = HudKit.Place(cardsPanel.rectTransform, BottomCenter, BottomCenter, new Vector2(0f, CardsBottom), new Vector2(0f, 214f));
+            HudKit.Row(cards.gameObject, 12f, TextAnchor.UpperCenter, new RectOffset(13, 13, 13, 13), controlWidth: false);
+            HudKit.Fit(cards.gameObject, true, true);
+            kit.Border(cards, kit.Theme.Border);
             BuildCardView template = BuildCard(kit, cards);
+
+            BuildInfoStrip(kit, root, out GameObject infoRoot, out TMP_Text infoName, out TMP_Text infoDescription);
 
             DiamondButton(kit, dock, "Demolir", "acao_demolir", 0f, false);
             Button undo = DiamondButton(kit, dock, "Desfazer", "acao_desfazer", 62f, true);
             DiamondButton(kit, dock, "Sobreposições", "acao_sobreposicoes", 822f, false);
-            DiamondButton(kit, dock, "Menu", "acao_menu", 884f, false);
-            QuickActionButton(kit, dock);
+            _menuButton = DiamondButton(kit, dock, "Menu", "acao_menu", 884f, true);
+            QuickActionButton(kit, dock, out Button quickButton, out Image quickRing, out TMP_Text quickLabel);
+            GameObject quickMenu = BuildQuickMenu(kit, root, out Button researchButton);
 
             // Os 8 tipos de construção do jogo cabem nos 6 grupos do Figma. Defesa ainda não tem construção.
             var specs = new[]
@@ -645,7 +1083,7 @@ namespace Reclaim.EditorTools
                 new DockSlotSpec { Label = "Produção", Icon = "construcao_producao", Hotkey = "C", X = 308f, Categories = new[] { BuildingCategory.Production, BuildingCategory.Energy } },
                 new DockSlotSpec { Label = "Armazém", Icon = "construcao_armazem", Hotkey = "V", X = 546f, Categories = new[] { BuildingCategory.Logistics, BuildingCategory.Commerce } },
                 new DockSlotSpec { Label = "Defesa", Icon = "status_defesa", Hotkey = "B", X = 638f },
-                new DockSlotSpec { Label = "Ciência", Icon = "construcao_ciencia", Hotkey = "N", X = 730f, Categories = new[] { BuildingCategory.Education, BuildingCategory.Health }, OpensResearch = true }
+                new DockSlotSpec { Label = "Ciência", Icon = "construcao_ciencia", Hotkey = "N", X = 730f, Categories = new[] { BuildingCategory.Education, BuildingCategory.Health } }
             };
 
             var serialized = new SerializedObject(view);
@@ -684,6 +1122,18 @@ namespace Reclaim.EditorTools
             Set(view, "fallbackArt", kit.Icon("acao_martelo"));
             Set(view, "roadArt", kit.Icon("construcao_estrada"));
             Set(view, "undoButton", undo);
+            Set(view, "cardsPanel", cardsPanel.gameObject);
+            Set(view, "infoRoot", infoRoot);
+            Set(view, "infoName", infoName);
+            Set(view, "infoDescription", infoDescription);
+            Set(view, "quickButton", quickButton);
+            Set(view, "quickRing", quickRing);
+            Set(view, "quickLabel", quickLabel);
+            Set(view, "quickMenu", quickMenu);
+            Set(view, "researchButton", researchButton);
+            cardsPanel.gameObject.SetActive(false);
+            infoRoot.SetActive(false);
+            quickMenu.SetActive(false);
             template.gameObject.SetActive(false);
         }
 
@@ -733,16 +1183,78 @@ namespace Reclaim.EditorTools
             return button;
         }
 
-        /// <summary>Círculo central "Ação rápida" (habilidade ativa do líder, ainda sem ação no jogo).</summary>
-        private static void QuickActionButton(HudKit kit, RectTransform dock)
+        /// <summary>Círculo central "Ação rápida": abre os atalhos de Famílias, Expedições, Pesquisa e Rádio (Figma 03c).</summary>
+        private static void QuickActionButton(HudKit kit, RectTransform dock, out Button button, out Image ring, out TMP_Text label)
         {
             HudTheme theme = kit.Theme;
-            Image ring = Disc(kit, dock, "Ação rápida", 124f, theme.TextPrimary);
+            ring = Disc(kit, dock, "Ação rápida", 124f, theme.TextPrimary);
+            ring.raycastTarget = true;
             HudKit.Place(ring.rectTransform, TopLeft, TopLeft, new Vector2(400f, 0f), new Vector2(124f, 124f));
             Image inside = Disc(kit, ring.transform, "Fundo", 116f, theme.Panel);
             TextMeshProUGUI text = kit.Text(inside.transform, "Texto", "Ação\nrápida", kit.ExtraBold, 18f, theme.TextPrimary, TextAlignmentOptions.Center, 10f, upperCase: true);
             text.lineSpacing = -20f;
             HudKit.Stretch(text.rectTransform);
+            label = text;
+            button = ring.gameObject.AddComponent<Button>();
+            button.targetGraphic = inside;
+        }
+
+        /// <summary>Os quatro atalhos acima da doca. Só Pesquisa tem painel no jogo; os outros ficam apagados.</summary>
+        private static GameObject BuildQuickMenu(HudKit kit, RectTransform root, out Button researchButton)
+        {
+            HudTheme theme = kit.Theme;
+            RectTransform menu = HudKit.Place(HudKit.Rect("Ação rápida aberta", root), BottomCenter, BottomCenter, new Vector2(0f, QuickMenuBottom), new Vector2(404f, 100f));
+            string[] labels = { "Famílias", "Expedições", "Pesquisa", "Rádio" };
+            string[] icons = { "recurso_populacao", "painel_expedicao", "construcao_ciencia", "painel_radio" };
+            string[] keys = { "F", "G", "T", "H" };
+            researchButton = null;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                bool available = labels[i] == "Pesquisa";
+                RectTransform frame = HudKit.Place(HudKit.Rect(labels[i], menu), TopLeft, TopLeft, new Vector2(i * 108f, 0f), new Vector2(80f, 100f));
+                Image ring = Disc(kit, frame, "Anel", 80f, theme.TextTertiary);
+                HudKit.Place(ring.rectTransform, TopCenter, TopCenter, Vector2.zero, new Vector2(80f, 80f));
+                ring.raycastTarget = true;
+                Image inside = Disc(kit, ring.transform, "Fundo", 74f, theme.Panel);
+                Image icon = kit.Image(inside.transform, "Ícone", kit.Icon(icons[i]), available ? theme.TextPrimary : theme.TextTertiary);
+                HudKit.Place(icon.rectTransform, Center, Center, Vector2.zero, new Vector2(38.4f, 38.4f));
+
+                Button button = ring.gameObject.AddComponent<Button>();
+                button.targetGraphic = inside;
+                ColorBlock colors = button.colors;
+                colors.disabledColor = Color.white;
+                button.colors = colors;
+                button.interactable = available;
+                if (available)
+                {
+                    researchButton = button;
+                }
+
+                TextMeshProUGUI text = kit.Text(frame, "Rótulo", labels[i], kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.Center, 8f, upperCase: true);
+                HudKit.Place(text.rectTransform, BottomCenter, BottomCenter, Vector2.zero, new Vector2(100f, 14f));
+
+                Image badge = kit.Image(frame, "Atalho", null, theme.PanelSunken);
+                HudKit.Place(badge.rectTransform, TopLeft, TopLeft, new Vector2(66f, 6f), new Vector2(17f, 17f));
+                kit.Border(badge.transform, theme.Border);
+                TextMeshProUGUI key = kit.Text(badge.transform, "Tecla", keys[i], kit.SemiBold, 12f, theme.TextSecondary, TextAlignmentOptions.Center);
+                HudKit.Stretch(key.rectTransform);
+            }
+
+            return menu.gameObject;
+        }
+
+        /// <summary>Faixa "Casa de madeira  2×2 · Abriga 1 família…" logo acima da doca (Figma 03b).</summary>
+        private static void BuildInfoStrip(HudKit kit, RectTransform root, out GameObject infoRoot, out TMP_Text name, out TMP_Text description)
+        {
+            HudTheme theme = kit.Theme;
+            Image strip = kit.Image(root, "Informação da construção", null, theme.PanelRaised);
+            HudKit.Place(strip.rectTransform, BottomCenter, BottomCenter, new Vector2(0f, InfoBottom), new Vector2(383f, 33f));
+            HudKit.Row(strip.gameObject, 8f, TextAnchor.MiddleCenter, new RectOffset(15, 15, 7, 7), true, true);
+            HudKit.Fit(strip.gameObject, true, true);
+            kit.Border(strip.transform, theme.Border);
+            name = kit.Text(strip.transform, "Nome", "Construção", kit.Bold, 14f, theme.TextPrimary, TextAlignmentOptions.MidlineLeft, 4f, upperCase: true);
+            description = kit.Text(strip.transform, "Descrição", "", kit.Regular, 14f, theme.TextSecondary);
+            infoRoot = strip.gameObject;
         }
 
         private static BuildCardView BuildCard(HudKit kit, Transform parent)
@@ -762,7 +1274,7 @@ namespace Reclaim.EditorTools
             TextMeshProUGUI size = kit.Text(artFrame.transform, "Tamanho", "2×2", kit.SemiBold, 12f, theme.TextTertiary, TextAlignmentOptions.TopRight);
             HudKit.Place(size.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(40f, 14f));
 
-            TextMeshProUGUI name = kit.Text(background.transform, "Nome", "Construção", kit.Bold, 22f, theme.TextPrimary, TextAlignmentOptions.TopLeft, wrap: true);
+            TextMeshProUGUI name = kit.Text(background.transform, "Nome", "Construção", kit.Bold, 22f, theme.TextPrimary, TextAlignmentOptions.TopLeft, 2f, upperCase: true, wrap: true);
             HudKit.FixedSize(name.gameObject, -1f, 50f);
 
             RectTransform costs = HudKit.Rect("Custo", background.transform);

@@ -64,6 +64,23 @@ namespace Reclaim.UI.Hud
         [SerializeField] private Slot[] slots = new Slot[0];
         [SerializeField] private Button undoButton;
 
+        [Header("Painel dos cartões e informação")]
+        [Tooltip("Moldura atrás da fileira de cartões; aparece junto com eles.")]
+        [SerializeField] private GameObject cardsPanel;
+        [Tooltip("Faixa com nome, tamanho e descrição da construção escolhida.")]
+        [SerializeField] private GameObject infoRoot;
+        [SerializeField] private TMP_Text infoName;
+        [SerializeField] private TMP_Text infoDescription;
+
+        [Header("Ação rápida")]
+        [SerializeField] private Button quickButton;
+        [SerializeField] private Image quickRing;
+        [SerializeField] private TMP_Text quickLabel;
+        [SerializeField] private GameObject quickMenu;
+        [SerializeField] private Button researchButton;
+
+        private bool _quickOpen;
+
         private readonly List<BuildingData> _catalog = new List<BuildingData>();
         private readonly List<BuildCardView> _buildingCards = new List<BuildCardView>();
         private BuildCardView _roadCard;
@@ -89,6 +106,7 @@ namespace Reclaim.UI.Hud
             LoadCatalog();
             CreateCards();
             BindSlots();
+            SetQuickMenu(false);
             OpenSlot(null);
             _isDirty = true;
         }
@@ -190,6 +208,20 @@ namespace Reclaim.UI.Hud
             }
 
             RefreshSlotColors();
+            RefreshInfo();
+        }
+
+        private bool HasVisibleCard()
+        {
+            for (int i = 0; i < _buildingCards.Count; i++)
+            {
+                if (_buildingCards[i].gameObject.activeSelf)
+                {
+                    return true;
+                }
+            }
+
+            return _roadCard != null && _roadCard.gameObject.activeSelf;
         }
 
         private void ToggleBuilding(BuildingData data)
@@ -235,6 +267,75 @@ namespace Reclaim.UI.Hud
             {
                 undoButton.onClick.AddListener(toolModeController.UndoLast);
             }
+
+            if (quickButton != null)
+            {
+                quickButton.onClick.AddListener(ToggleQuickMenu);
+            }
+
+            if (researchButton != null)
+            {
+                researchButton.onClick.AddListener(ToggleResearch);
+            }
+        }
+
+        private static void ToggleResearch()
+        {
+            ResearchPanel panel = FindAnyObjectByType<ResearchPanel>();
+            if (panel != null)
+            {
+                panel.Toggle();
+            }
+        }
+
+        /// <summary>Ação rápida abre os atalhos (Famílias, Expedições, Pesquisa, Rádio) e fecha os cartões.</summary>
+        private void ToggleQuickMenu()
+        {
+            SetQuickMenu(!_quickOpen);
+            if (_quickOpen)
+            {
+                OpenSlot(null);
+            }
+        }
+
+        private void SetQuickMenu(bool open)
+        {
+            _quickOpen = open;
+            if (quickMenu != null)
+            {
+                quickMenu.SetActive(open);
+            }
+
+            HudTheme theme = cardTemplate.Theme;
+            if (quickRing != null)
+            {
+                quickRing.color = open ? theme.Selected : theme.TextPrimary;
+            }
+
+            if (quickLabel != null)
+            {
+                quickLabel.color = open ? theme.Selected : theme.TextPrimary;
+            }
+        }
+
+        /// <summary>Faixa de informação: aparece enquanto uma construção está escolhida para posicionar.</summary>
+        private void RefreshInfo()
+        {
+            if (infoRoot == null)
+            {
+                return;
+            }
+
+            BuildingData data = toolModeController.CurrentMode == GameMode.Build ? buildingSystem.SelectedBuilding : null;
+            infoRoot.SetActive(data != null);
+            if (data == null)
+            {
+                return;
+            }
+
+            infoName.text = data.DisplayName;
+            string size = $"{data.Size.x}×{data.Size.y}";
+            infoDescription.text = string.IsNullOrWhiteSpace(data.Description) ? size : $"{size} · {data.Description}";
         }
 
         private void HandleSlotClicked(Slot slot)
@@ -246,6 +347,11 @@ namespace Reclaim.UI.Hud
                 {
                     panel.Toggle();
                 }
+            }
+
+            if (_openSlot != slot)
+            {
+                SetQuickMenu(false);
             }
 
             OpenSlot(_openSlot == slot ? null : slot);
@@ -262,6 +368,11 @@ namespace Reclaim.UI.Hud
             if (_roadCard != null)
             {
                 _roadCard.gameObject.SetActive(slot != null && slot.Kind == SlotKind.Road);
+            }
+
+            if (cardsPanel != null)
+            {
+                cardsPanel.SetActive(slot != null && HasVisibleCard());
             }
 
             RefreshSlotColors();
@@ -287,7 +398,7 @@ namespace Reclaim.UI.Hud
 
                 if (slot.Label != null)
                 {
-                    slot.Label.color = open ? theme.TextPrimary : theme.TextSecondary;
+                    slot.Label.color = open ? theme.Selected : theme.TextSecondary;
                 }
 
                 if (slot.Button != null)

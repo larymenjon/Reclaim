@@ -88,7 +88,7 @@ namespace Reclaim.UI.World
                 return;
             }
 
-            if (_current == null || PointerInput.KeyPressedThisFrame(Key.Escape) || _tools != null && _tools.CurrentMode != GameMode.None)
+            if (_current == null || PointerInput.ConsumeEscape() || _tools != null && _tools.CurrentMode != GameMode.None)
             {
                 Close();
                 return;

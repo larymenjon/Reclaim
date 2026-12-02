@@ -90,7 +90,7 @@ namespace Reclaim.Settlement.AI
                 return;
             }
 
-            if (PointerInput.KeyPressedThisFrame(Key.Escape) || _tools != null && _tools.CurrentMode != GameMode.None)
+            if (PointerInput.ConsumeEscape() || _tools != null && _tools.CurrentMode != GameMode.None)
             {
                 Select(null);
                 return;

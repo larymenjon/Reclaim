@@ -39,6 +39,23 @@ namespace Reclaim.Input
 
         public static bool KeyHeld(Key key) => Keyboard.current != null && Keyboard.current[key].isPressed;
 
+        private static int _escapeConsumedFrame = -1;
+
+        /// <summary>
+        /// Esc apertado neste frame e ainda não usado por ninguém. Quem recebe true fica com o Esc:
+        /// um painel aberto fecha e o menu de pausa não abre no mesmo aperto.
+        /// </summary>
+        public static bool ConsumeEscape()
+        {
+            if (!KeyPressedThisFrame(Key.Escape) || _escapeConsumedFrame == Time.frameCount)
+            {
+                return false;
+            }
+
+            _escapeConsumedFrame = Time.frameCount;
+            return true;
+        }
+
         public static bool ControlHeld => KeyHeld(Key.LeftCtrl) || KeyHeld(Key.RightCtrl);
     }
 }
