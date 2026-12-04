@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
   id: posto_combustivel
   displayName: "Posto de combust\xEDvel"
-  description: "Guarda e distribui combust\xEDvel. (Efeito na simula\xE7\xE3o no pr\xF3ximo marco.)"
+  description: "Frentistas refinam sucata em combust\xEDvel. No frio, os aquecedores das casas queimam combust\xEDvel e protegem a sa\xFAde."
   icon: {fileID: 21300000, guid: ef6fcae447bac76458298771c759be34, type: 3}
   category: 5
   prefab: {fileID: 5201041844791847123, guid: 33863a6b96c7f194badb1f80a24c0dba, type: 3}
@@ -28,7 +28,14 @@ MonoBehaviour:
   woodCost: 20
   scrapCost: 40
   constructionDurationSeconds: 10
-  jobSlots: []
+  jobSlots:
+  - job: 11
+    capacity: 2
+  outputPerWorkerHour: 1.5
+  scrapPerOutput: 1
+  medicinePerOutput: 0
+  patientsPerWorkerHour: 0
+  workEfficiencyBonus: 0
   requiredBuildings: []
   minCompletedHouses: 3
   requiredResearch:

@@ -203,6 +203,180 @@ namespace Reclaim.Settlement.AI
             }
         }
 
+        /// <summary>
+        /// Ofícios de produção: agricultor (comida), coletor de água, comerciante (troca sucata por comida
+        /// e remédios) e frentista (refina sucata em combustível). Produz no ritmo do BuildingData vezes a
+        /// eficiência e entrega em unidades inteiras. Quem gasta sucata para quando ela acaba no estoque.
+        /// </summary>
+        public static IEnumerator ProductionCycle(Citizen citizen, ResourceType resource, CitizenActivity activity, bool worksInside = false)
+        {
+            ResourceStock stock = citizen.Context.Stock;
+            Workplace workplace = citizen.Workplace;
+            Construction.BuildingData data = workplace != null && workplace.Building != null ? workplace.Building.Data : null;
+            float perHour = data != null ? data.OutputPerWorkerHour : 0f;
+            if (stock == null || perHour <= 0f)
+            {
+                yield return IdleWait(citizen);
+                yield break;
+            }
+
+            float scrapPerUnit = data.ScrapPerOutput;
+            float medicinePerUnit = data.MedicinePerOutput;
+            float pending = 0f;
+            float medicinePending = 0f;
+            float nextAction = 0f;
+            citizen.SetInside(worksInside);
+            try
+            {
+                while (citizen.HasJob && citizen.Workplace == workplace)
+                {
+                    int affordable = scrapPerUnit > 0f ? Mathf.FloorToInt(stock.GetAmount(ResourceType.Scrap) / scrapPerUnit) : int.MaxValue;
+                    if (affordable <= 0)
+                    {
+                        // Sem sucata não há o que trocar nem refinar: espera chegar mais.
+                        citizen.Activity = CitizenActivity.WaitingForMaterials;
+                        pending = Mathf.Min(pending, 1f);
+                        yield return 1f;
+                        continue;
+                    }
+
+                    citizen.Activity = activity;
+                    if (!worksInside && Time.time >= nextAction)
+                    {
+                        citizen.PlayAction(resource == ResourceType.Food ? citizen.AI.PlantTrigger : citizen.AI.CollectTrigger);
+                        nextAction = Time.time + citizen.AI.BuildActionInterval;
+                    }
+
+                    float hours = Time.deltaTime / Mathf.Max(0.01f, citizen.Context.SecondsPerGameHour);
+                    pending += perHour * citizen.WorkEfficiency() * hours;
+                    if (pending >= 1f)
+                    {
+                        int whole = Mathf.Min(Mathf.FloorToInt(pending), affordable);
+                        if (scrapPerUnit > 0f)
+                        {
+                            stock.ConsumeUpTo(ResourceType.Scrap, whole * scrapPerUnit);
+                        }
+
+                        stock.Add(resource, whole);
+                        pending -= whole;
+
+                        medicinePending += whole * medicinePerUnit;
+                        if (medicinePending >= 1f)
+                        {
+                            float medicine = Mathf.Floor(medicinePending);
+                            stock.Add(ResourceType.Medicine, medicine);
+                            medicinePending -= medicine;
+                        }
+                    }
+
+                    yield return null;
+                }
+            }
+            finally
+            {
+                citizen.SetInside(false);
+                // Colheita e água já tiradas não se perdem quando o expediente acaba.
+                if (pending > 0f && scrapPerUnit <= 0f)
+                {
+                    stock.Add(resource, pending);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Médico: atende no hospital. Cada atendimento escolhe a família mais necessitada (doente primeiro,
+        /// depois a de menor saúde), devolve saúde e, com remédio, cura a doença. Sem remédio a cura é incerta.
+        /// </summary>
+        public static IEnumerator MedicCycle(Citizen citizen)
+        {
+            Workplace workplace = citizen.Workplace;
+            Construction.BuildingData data = workplace != null && workplace.Building != null ? workplace.Building.Data : null;
+            Population.FamilyManager families = citizen.Context.Families;
+            ResourceStock stock = citizen.Context.Stock;
+            if (data == null || families == null || data.PatientsPerWorkerHour <= 0f)
+            {
+                yield return IdleWait(citizen);
+                yield break;
+            }
+
+            citizen.SetInside(true);
+            float pending = 0f;
+            try
+            {
+                while (citizen.HasJob && citizen.Workplace == workplace)
+                {
+                    Population.Family patient = MostInNeed(families);
+                    if (patient == null)
+                    {
+                        // Ninguém precisa de atendimento agora.
+                        citizen.Activity = CitizenActivity.Idle;
+                        pending = 0f;
+                        yield return 2f;
+                        continue;
+                    }
+
+                    citizen.Activity = CitizenActivity.Treating;
+                    float hours = Time.deltaTime / Mathf.Max(0.01f, citizen.Context.SecondsPerGameHour);
+                    pending += data.PatientsPerWorkerHour * citizen.WorkEfficiency() * hours;
+                    if (pending >= 1f)
+                    {
+                        pending -= 1f;
+                        Treat(patient, stock, citizen);
+                    }
+
+                    yield return null;
+                }
+            }
+            finally
+            {
+                citizen.SetInside(false);
+            }
+        }
+
+        private const float HealthNeedingCare = 85f;
+        private const float HealthPerTreatment = 12f;
+        private const float CureChanceWithoutMedicine = 0.3f;
+
+        private static Population.Family MostInNeed(Population.FamilyManager families)
+        {
+            Population.Family best = null;
+            float bestScore = float.MaxValue;
+            for (int i = 0; i < families.Families.Count; i++)
+            {
+                Population.Family family = families.Families[i];
+                if (family == null || !family.IsAlive || !family.IsSick && family.Health >= HealthNeedingCare)
+                {
+                    continue;
+                }
+
+                float score = family.Health - (family.IsSick ? 100f : 0f);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = family;
+                }
+            }
+
+            return best;
+        }
+
+        private static void Treat(Population.Family patient, ResourceStock stock, Citizen medic)
+        {
+            patient.ApplyHealth(HealthPerTreatment);
+            if (!patient.IsSick)
+            {
+                return;
+            }
+
+            bool hasMedicine = stock != null && stock.GetAmount(ResourceType.Medicine) >= 1f
+                               && stock.ConsumeUpTo(ResourceType.Medicine, 1f) >= 1f;
+            if (hasMedicine || Random.value < CureChanceWithoutMedicine)
+            {
+                patient.SetSick(false);
+                SettlementNotices.Post(SettlementNoticeKind.Good, "Hospital", $"{medic.FullName} curou a família {patient.FamilyName}");
+            }
+        }
+
         /// <summary>Estudante: entra na escola e ganha conhecimento até se formar.</summary>
         public static IEnumerator StudyCycle(Citizen citizen, float knowledgePerHour)
         {

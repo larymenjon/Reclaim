@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
   id: painel_solar
   displayName: Painel solar
-  description: "Energia limpa montada com pe\xE7as recuperadas. (Rede el\xE9trica no pr\xF3ximo marco.)"
+  description: "Energia limpa montada com pe\xE7as recuperadas. Cada painel deixa o trabalho de todos 5% mais r\xE1pido (at\xE9 25%)."
   icon: {fileID: 21300000, guid: ef6fcae447bac76458298771c759be34, type: 3}
   category: 6
   prefab: {fileID: 7557817541117289971, guid: b807e4010344177479f81ef468d6da66, type: 3}
@@ -29,6 +29,11 @@ MonoBehaviour:
   scrapCost: 25
   constructionDurationSeconds: 5.5
   jobSlots: []
+  outputPerWorkerHour: 0
+  scrapPerOutput: 0
+  medicinePerOutput: 0
+  patientsPerWorkerHour: 0
+  workEfficiencyBonus: 0.05
   requiredBuildings: []
   minCompletedHouses: 0
   requiredResearch:

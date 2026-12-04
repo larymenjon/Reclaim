@@ -118,6 +118,19 @@ namespace Reclaim.Economy
             return added;
         }
 
+        /// <summary>Define o estoque (começo da partida). Amplia a capacidade se o valor não couber.</summary>
+        public void SetAmount(ResourceType type, float amount)
+        {
+            if (!_entries.TryGetValue(type, out Entry entry))
+            {
+                return;
+            }
+
+            entry.Amount = Mathf.Max(0f, amount);
+            entry.Capacity = Mathf.Max(entry.Capacity, entry.Amount);
+            Notify(type, entry);
+        }
+
         public void AddAll(IReadOnlyList<ResourceAmount> amounts)
         {
             for (int i = 0; i < amounts.Count; i++)

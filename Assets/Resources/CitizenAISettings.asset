@@ -25,7 +25,7 @@ MonoBehaviour:
   eatPriority: 0.65
   workPriority: 0.6
   protestPriority: 0.55
-  volunteerBuildPriority: 0.5
+  volunteerBuildPriority: 0.62
   socializePriority: 0.4
   playPriority: 0.4
   wanderPriority: 0.15
@@ -87,7 +87,7 @@ MonoBehaviour:
   followBuddyChance: 0.5
   speedParameter: Velocity
   movingParameter: Moving
-  carryingParameter: 
+  carryingParameter: Carrying
   idleGatherParameter: 
   chopTrigger: ChopHorizontalTrigger
   buildTrigger: ChopVerticalTrigger

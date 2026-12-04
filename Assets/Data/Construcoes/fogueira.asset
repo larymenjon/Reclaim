@@ -17,12 +17,12 @@ MonoBehaviour:
   description: "Aquece quem est\xE1 perto e re\xFAne os moradores \xE0 noite. \xDAtil perto das \xE1reas de trabalho no inverno."
   icon: {fileID: 21300000, guid: ef6fcae447bac76458298771c759be34, type: 3}
   category: 7
-  prefab: {fileID: 7557817541117289971, guid: b807e4010344177479f81ef468d6da66, type: 3}
-  size: {x: 1, y: 1}
+  prefab: {fileID: 59788876795114592, guid: e2cef8adb1d6a364b8c3f63e2ca18b05, type: 3}
+  size: {x: 2, y: 2}
   canRotate: 1
   visualScale: 1
   fitToFootprint: 1
-  footprintFill: 0.9
+  footprintFill: 0.72
   countsAsHouse: 0
   familyCapacity: 1
   woodCost: 5
@@ -35,6 +35,7 @@ MonoBehaviour:
   providesWarmth: 1
   isGatheringPlace: 1
   isStorage: 0
-  foundationStagePrefab: {fileID: 0}
-  midStagePrefab: {fileID: 0}
-  completedStagePrefab: {fileID: 7557817541117289971, guid: b807e4010344177479f81ef468d6da66, type: 3}
+  lotStagePrefab: {fileID: 1745527777754970742, guid: 148bb2694611ddf4db0041954f224fe9, type: 3}
+  foundationStagePrefab: {fileID: 6949584338566570656, guid: 369e916c7a5c8824c8f2debb5da0fb2d, type: 3}
+  midStagePrefab: {fileID: 3301089719124209461, guid: 844d20c7c4d9ebd428673f6f497c8578, type: 3}
+  completedStagePrefab: {fileID: 59788876795114592, guid: e2cef8adb1d6a364b8c3f63e2ca18b05, type: 3}

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Reclaim.Road
 {
     /// <summary>
-    /// Configurações do sistema de estrada de terra procedural.
+    /// Configurações do sistema de estrada procedural (rastro de terra que vira asfalto).
     /// Crie via: Assets > Create > Reclaim > Estrada > Configurações de Estrada
     /// </summary>
     [CreateAssetMenu(fileName = "RoadSettings", menuName = "Reclaim/Estrada/Configurações de Estrada")]
@@ -12,6 +12,9 @@ namespace Reclaim.Road
         [Header("Visual")]
         [Tooltip("Material de terra aplicado na mesh da estrada.")]
         [SerializeField] private Material roadMaterial;
+
+        [Tooltip("Material do asfalto, usado depois da pesquisa Asfalto (rachado, com mato nas frestas).")]
+        [SerializeField] private Material asphaltMaterial;
 
         [Tooltip("Largura da estrada em unidades do mundo.")]
         [SerializeField] private float roadWidth = 3f;
@@ -51,6 +54,10 @@ namespace Reclaim.Road
         [SerializeField] private float terrainSampleHeight = 50f;
 
         public Material RoadMaterial => roadMaterial;
+        public Material AsphaltMaterial => asphaltMaterial;
+
+        /// <summary>Material do nível atual: rastro de terra ou, depois da pesquisa, asfalto.</summary>
+        public Material CurrentMaterial => RoadResearch.IsPaved && asphaltMaterial != null ? asphaltMaterial : roadMaterial;
         public float RoadWidth => roadWidth;
         public float ResolutionPerMeter => resolutionPerMeter;
         public float VerticalOffset => verticalOffset;

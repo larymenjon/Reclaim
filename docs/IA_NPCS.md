@@ -36,7 +36,7 @@ Em empate de prioridade vale a ordem da tabela.
 | Comer | 12h e 19h, se houver comida no estoque | 0,65 | Come em casa ou na fogueira; longe de tudo, come onde está |
 | Trabalhar | Adulto com ofício, no expediente, sem greve e sem exaustão | 0,60 | Ciclo do ofício: lenhador, catador, plantador, construtor, cientista ou estudante |
 | Greve | Trabalhador com moral da família abaixo de 20, sorteado na manhã | 0,55 | Passa o expediente parado na fogueira |
-| Ajudar na obra | Adulto sem ofício, no expediente, com obra aberta | 0,50 | Busca material no armazém, leva à obra e constrói |
+| Ajudar na obra | Adulto sem ofício, do início do expediente até uma hora antes de dormir, com obra aberta | 0,62 | Busca material no armazém, leva à obra e constrói |
 | Ir à escola | Criança, no expediente, com escola pronta | 0,45 | Entra na escola e ganha conhecimento até se formar |
 | Conversar | Adulto, do fim do expediente até a hora de dormir | 0,40 | Fica em roda na fogueira |
 | Brincar | Criança, de dia | 0,40 | Corre atrás de outra criança ou brinca perto da fogueira |
@@ -63,9 +63,9 @@ Com `Construction Needs Workers` ligado no `SettlementSettings`, a obra só avan
 
 Antes de construir, o material precisa chegar. O custo sai do estoque no clique, mas os construtores buscam a carga no Armazém mais próximo (ou na pilha de suprimentos do acampamento, que fica a 15 m do centro, antes do primeiro armazém), até 10 unidades por viagem (`Carry Capacity`), e entregam no canteiro. A obra só avança até a fração entregue. Se um construtor é interrompido no caminho, a carga volta a ficar disponível para outro buscar. Desligue `Builders Carry Materials` no `SettlementSettings` para pular essa etapa.
 
-Cada obra abre um canteiro com vagas em volta da pegada. Uma casa 2x2 aceita 3 construtores (`Builders Per Cell` e `Min Builders Per Site`). Um construtor com eficiência total constrói no tempo do `BuildingData`; dois constroem no dobro da velocidade. A barra sobre a obra mostra os segundos que faltam no ritmo atual e quantos construtores estão nela, ou "sem construtores" quando ninguém está trabalhando.
+Cada obra abre um canteiro com vagas em volta da pegada. Cada célula do grid tem 3 m (`GridManager > Cell Size`), então uma casa 2x2 fica com cerca de 5,4 m de lado, na escala de moradores de 1,75 m. Uma casa 2x2 aceita 3 construtores (`Builders Per Cell` e `Min Builders Per Site`). Um construtor com eficiência total constrói no tempo do `BuildingData`; dois constroem no dobro da velocidade. A barra sobre a obra mostra os segundos que faltam no ritmo atual e quantos construtores estão nela, ou "sem construtores" quando ninguém está trabalhando.
 
-Quem constrói: os construtores designados na Oficina (novo ofício, até 3) e, com `Idle Adults Help Build` ligado, qualquer adulto sem ofício no expediente. No começo da partida todo mundo está sem ofício, então as primeiras casas sobem com os voluntários.
+Quem constrói: os construtores designados na Oficina (novo ofício, até 3) e, com `Idle Adults Help Build` ligado, qualquer adulto sem ofício, do início do expediente até uma hora antes de dormir (`IsBuildDaylight`). Como o expediente inteiro dura só 20 s reais, os voluntários aproveitam também o fim da tarde, e a prioridade deles (0,62) fica acima da conversa na fogueira. Quem está em trabalho físico (obra, carregar material, corte, coleta, plantio) perde calor pela metade do ritmo normal ao ar livre. No começo da partida todo mundo está sem ofício, então as primeiras casas sobem com os voluntários.
 
 Desligando `Construction Needs Workers`, a obra volta a subir sozinha com o tempo, como antes.
 
@@ -124,6 +124,18 @@ Tudo funciona com modelos simples gerados por código. Quando você tiver os mod
 | `BuildingData` | Foundation, Mid, Completed Stage Prefab | Os três estágios da obra |
 
 Para as animações, o Animator do modelo recebe os parâmetros pelos nomes do `CitizenAISettings` (seção Animação). Os padrões batem com o "Crafter Animation Controller FREE" que já está no projeto: `Velocity` (float), `Moving` (bool) e os gatilhos de corte, coleta e plantio. Parâmetro que o controller não tem é ignorado. A versão FREE desse pacote só traz as animações de parado, andar e carregar, então os gatilhos de corte e plantio só vão ter efeito com um pacote que tenha esses clipes. Sem Animator, o morador balança ao andar para não parecer que desliza.
+
+### Moradores do Blender
+
+Os quatro adultos (dois homens e duas mulheres) e as duas crianças (menino e menina, por volta de 1,2 m) foram feitos no Blender com o MPFB e ficam em `Art/Blender/NPCs_Moradores.blend`, fora de `Assets`. O FBX de cada um vai para `Assets/Art/Characters/NPCs`, com rig Mixamo (Humanoid no Unity) e texturas em `Textures`. Só os adultos levam machado e martelo presos ao osso da mão direita.
+
+As crianças usam as mesmas animações dos adultos pelo Humanoid, num controlador próprio (`NPC_Crianca.controller`) em que o passo acelera mais cedo, porque a perna menor cobre menos chão por ciclo.
+
+O cachorro (`NPC_Cachorro.fbx`) está no mesmo `.blend`, com rig próprio (Generic no Unity) e três animações: `Dog_Idle`, `Dog_Trot` (casa com 1,5 m/s e acelera com a velocidade) e `Dog_Lie`. O `DogWanderer` mede a velocidade e manda `Speed` e `Resting` para o `NPC_Cachorro.controller`, e o cachorro deita quando chega à fogueira à noite ou no abrigo.
+
+Animações (iguais nos quatro, em 30 fps e sem deslocamento da raiz): `Idle`, `IdleCarry`, `Walk`, `WalkCarry`, `Chop` (lenhador), `Hammer` (construtor), `Pickup` (catador e carga) e `Plant` (plantador). O ciclo de caminhada casa com 2,2 m/s. O estado de andar usa `Velocity` como multiplicador de velocidade, então o passo acompanha o morador.
+
+Depois de exportar do Blender, rode **Reclaim > NPCs > Montar moradores do Blender**. O menu configura os FBX, cria os materiais URP pelo `npc_materials.json`, gera `NPC_Morador.controller`, salva os prefabs em `Prefabs` e preenche `Man Variants`, `Woman Variants`, `Child Variants` e `Dog Prefab` no `SettlementSettings`. Cada morador sorteia uma das variações. Também preenche `Carrying Parameter` com `Carrying` no `CitizenAISettings`, para a pose de carga entrar. O `CitizenTools` mostra o machado só no estado `Chop` e o martelo só no `Hammer`.
 
 ## Ponto de atenção: escala de tempo
 

@@ -23,6 +23,7 @@ namespace Reclaim.Construction
         }
 
         private const float MidStageProgress = 0.5f;
+        private const float LotStageProgress = 0.15f;
         private const float GrowthStartHeight = 0.1f;
 
         public BuildingData Data { get; private set; }
@@ -187,6 +188,11 @@ namespace Reclaim.Construction
                 {
                     SetStage(ConstructionStage.Mid);
                 }
+                else if (CurrentStage == ConstructionStage.Foundation)
+                {
+                    // Troca o lote pela fundação quando a obra sai do começo.
+                    ShowStageVisual(ResolveStagePrefab(CurrentStage));
+                }
 
                 ApplyGrowth();
                 OnConstructionProgressChanged?.Invoke(this, ConstructionProgress01);
@@ -236,6 +242,11 @@ namespace Reclaim.Construction
                 return completed;
             }
 
+            if (stage == ConstructionStage.Foundation && Data.LotStagePrefab != null && ConstructionProgress01 < LotStageProgress)
+            {
+                return Data.LotStagePrefab;
+            }
+
             GameObject foundation = Data.FoundationStagePrefab != null ? Data.FoundationStagePrefab : Data.Prefab;
             if (stage == ConstructionStage.Mid && Data.MidStagePrefab != null)
             {
@@ -266,6 +277,15 @@ namespace Reclaim.Construction
             if (Data.FitToFootprint)
             {
                 Vector2 target = new Vector2(Data.Size.x, Data.Size.y) * (_cellSize * Data.FootprintFill);
+                bool isCompleted = prefab == ResolveStagePrefab(ConstructionStage.Completed);
+                if (!isCompleted && TryGetCompletedSize(out Vector2 finalSize, false))
+                {
+                    // As etapas da obra usam a mesma escala do prédio pronto, para não mudarem de tamanho.
+                    _activeStageInstance.transform.localScale *= Mathf.Min(target.x / finalSize.x, target.y / finalSize.y);
+                    VisualHeight = Mathf.Max(VisualHeight, BuildingVisualFit.Ground(_activeStageInstance.transform, _visualRoot));
+                    return;
+                }
+
                 VisualHeight = Mathf.Max(VisualHeight, BuildingVisualFit.Fit(_activeStageInstance.transform, _visualRoot, target));
                 return;
             }
@@ -280,7 +300,7 @@ namespace Reclaim.Construction
         }
 
         /// <summary>Largura e profundidade do modelo pronto, para a fundação e o meio da obra terem o mesmo tamanho.</summary>
-        private bool TryGetCompletedSize(out Vector2 size)
+        private bool TryGetCompletedSize(out Vector2 size, bool applyVisualScale = true)
         {
             size = default;
             GameObject completed = ResolveStagePrefab(ConstructionStage.Completed);
@@ -292,7 +312,11 @@ namespace Reclaim.Construction
             GameObject probe = Instantiate(completed, _visualRoot);
             probe.transform.localPosition = Vector3.zero;
             probe.transform.localRotation = Quaternion.identity;
-            probe.transform.localScale *= Data.VisualScale;
+            if (applyVisualScale)
+            {
+                probe.transform.localScale *= Data.VisualScale;
+            }
+
             bool measured = BuildingVisualFit.TryGetLocalBounds(_visualRoot, probe, out Bounds bounds);
             probe.SetActive(false);
             Destroy(probe);

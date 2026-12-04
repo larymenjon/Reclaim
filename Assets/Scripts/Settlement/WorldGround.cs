@@ -7,6 +7,19 @@ namespace Reclaim.Settlement
     {
         private const float RayStartHeight = 2000f;
 
+        /// <summary>Nível da água do mapa (rio, lago). Sem água: infinito negativo.</summary>
+        public static float WaterLevel = float.NegativeInfinity;
+
+        /// <summary>Chão abaixo desta altura é fundo de fenda. Sem fendas: infinito negativo.</summary>
+        public static float BlockedBelow = float.NegativeInfinity;
+
+        /// <summary>Alagado ou dentro de uma fenda: não serve para construir nem espalhar cenário.</summary>
+        public static bool IsBlockedGround(float x, float z)
+        {
+            float h = HeightAt(x, z);
+            return h < WaterLevel + 0.35f || h < BlockedBelow;
+        }
+
         /// <summary>Altura do chão em (x, z). Sem terreno nem colisor, devolve o fallback.</summary>
         public static float HeightAt(float x, float z, float fallback = 0f)
         {

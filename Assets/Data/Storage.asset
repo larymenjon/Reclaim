@@ -16,15 +16,26 @@ MonoBehaviour:
   displayName: "Armaz\xE9m"
   description: "Guarda os suprimentos da col\xF4nia. Os construtores retiram aqui o material das obras."
   icon: {fileID: 21300000, guid: e21d874e1604b3247aa2d76f1df665c7, type: 3}
-  prefab: {fileID: 2669750991304649183, guid: 558c214a1c30e2240bd69a3b7f7367fb, type: 3}
-  size: {x: 2, y: 2}
+  category: 2
+  prefab: {fileID: 4744075813195888735, guid: 299bb6802017e3840a7cbe841eb9a93c, type: 3}
+  size: {x: 6, y: 5}
   canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 1
   countsAsHouse: 0
+  familyCapacity: 1
   woodCost: 10
   scrapCost: 5
   constructionDurationSeconds: 10
-  foundationStagePrefab: {fileID: 0}
-  midStagePrefab: {fileID: 0}
-  completedStagePrefab: {fileID: 2669750991304649183, guid: 558c214a1c30e2240bd69a3b7f7367fb, type: 3}
-  category: 2
+  jobSlots: []
+  requiredBuildings: []
+  minCompletedHouses: 0
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
   isStorage: 1
+  lotStagePrefab: {fileID: 4818009924691846546, guid: 89e73380800818746b137ee13739b178, type: 3}
+  foundationStagePrefab: {fileID: 1167268651869616937, guid: abdace09029cf1f4bab25a4643a5ad72, type: 3}
+  midStagePrefab: {fileID: 9051710485157015606, guid: 1a3e5219b9b5d7343b3af64ac37928f0, type: 3}
+  completedStagePrefab: {fileID: 4744075813195888735, guid: 299bb6802017e3840a7cbe841eb9a93c, type: 3}

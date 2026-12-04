@@ -198,6 +198,7 @@ namespace Reclaim.Construction
         {
             List<GridCoordinate> cells = new List<GridCoordinate>(_footprint);
             ClearTreesInside(cells);
+            Settlement.Decoration.ClearInside(_gridManager, cells);
 
             GameObject root = new GameObject($"{data.DisplayName}_Building");
             root.transform.SetParent(buildingsParent, false);
@@ -285,7 +286,10 @@ namespace Reclaim.Construction
 
         private Vector3 GetPlacementPosition(GridCoordinate originCell)
         {
-            return _gridManager.GetFootprintCenterWorld(originCell, _selectedBuilding.Size, _rotationSteps);
+            // O grid é plano (altura da base do terreno); a construção vai para o chão de verdade, senão fica enterrada no relevo.
+            Vector3 position = _gridManager.GetFootprintCenterWorld(originCell, _selectedBuilding.Size, _rotationSteps);
+            position.y = Settlement.WorldGround.HeightAt(position.x, position.z, position.y);
+            return position;
         }
 
         private Quaternion GetPlacementRotation()

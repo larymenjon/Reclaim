@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3d80f0ce71f4ae2bf2ac4f5e584fc7a, type: 3}
+  m_Name: asfalto
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Research.ResearchData
+  id: asfalto
+  displayName: Asfalto
+  description: "Betume tirado do combust\xEDvel velho e brita do entulho. Os rastros de terra viram asfalto e os moradores andam mais r\xE1pido por eles."
+  icon: {fileID: 0}
+  category: 5
+  researchPoints: 110
+  prerequisites:
+  - {fileID: 11400000, guid: a177040e6f11372408ab35a6fbbf8852, type: 2}
+  - {fileID: 11400000, guid: 593690846c86de740a6cff7994d389ab, type: 2}
+  knownAtStart: 0

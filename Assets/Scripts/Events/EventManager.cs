@@ -31,6 +31,8 @@ namespace Reclaim.Events
         [SerializeField, Min(1)] private int evaluationIntervalTicks = 6;
         [Tooltip("0 gera uma semente diferente a cada partida.")]
         [SerializeField] private int randomSeed;
+        [Tooltip("Com o Event Database vazio, usa os eventos padrão do jogo (DefaultEvents).")]
+        [SerializeField] private bool useDefaultEventsWhenEmpty = true;
 
         private readonly Dictionary<string, int> _lastTriggerTickByEvent = new Dictionary<string, int>();
         private readonly HashSet<string> _firedOneShots = new HashSet<string>();
@@ -59,6 +61,11 @@ namespace Reclaim.Events
             _activeEvent = null;
             _lastTriggerTickByEvent.Clear();
             _firedOneShots.Clear();
+
+            if (eventDatabase.Count == 0 && useDefaultEventsWhenEmpty)
+            {
+                eventDatabase.AddRange(DefaultEvents.Build(familyManager != null ? familyManager.DefaultPreset : null));
+            }
         }
 
         public void ProcessTick(TickContext context, ColonySnapshot snapshot)

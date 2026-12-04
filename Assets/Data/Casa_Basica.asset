@@ -16,17 +16,28 @@ MonoBehaviour:
   displayName: Casa simples
   description: "Pequena constru\xE7\xE3o que abriga 1 fam\xEDlia."
   icon: {fileID: 21300000, guid: 3c97f5308b66a564a981d845839f8d22, type: 3}
-  prefab: {fileID: 1930230507243916749, guid: baf983348bc51974c957ec395e1deefe, type: 3}
-  size: {x: 2, y: 2}
+  category: 1
+  prefab: {fileID: 6512818755779336692, guid: c41ad2cd5f927a44dbf8d9d43805bb65, type: 3}
+  size: {x: 4, y: 4}
   canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 1
   countsAsHouse: 1
+  familyCapacity: 1
   woodCost: 10
   scrapCost: 25
   constructionDurationSeconds: 10
-  foundationStagePrefab: {fileID: 3697782747456591798, guid: 5c181c520739698498ac14fb67253528, type: 3}
-  midStagePrefab: {fileID: 811803722756758650, guid: d5f7637cb6f82764db9a6a7a2a6a91cf, type: 3}
-  completedStagePrefab: {fileID: 7238476349839476827, guid: 64072d0bef3a83b42a1deb95277ddbb5, type: 3}
-  category: 1
+  jobSlots: []
   requiredBuildings:
   - {fileID: 11400000, guid: dbc829eb3e3c0a840be6377156e35774, type: 2}
   - {fileID: 11400000, guid: 3b026445be5f8d44d885bf9b88a4a918, type: 2}
+  minCompletedHouses: 0
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  lotStagePrefab: {fileID: 968321742774532408, guid: dbada312a477c9c40838e979e6afa571, type: 3}
+  foundationStagePrefab: {fileID: 8616410312592389748, guid: d6058da780a4d2e408f1fce4eea94bf3, type: 3}
+  midStagePrefab: {fileID: 2015967975003830554, guid: afde8d03b88c86c449159403bb38d07c, type: 3}
+  completedStagePrefab: {fileID: 6512818755779336692, guid: c41ad2cd5f927a44dbf8d9d43805bb65, type: 3}

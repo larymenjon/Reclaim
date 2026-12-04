@@ -12,13 +12,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa72a3f49673ba0409d07ff9d5028e6e, type: 3}
   m_Name: SettlementSettings
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Settlement.SettlementSettings
-  manPrefab: {fileID: 0}
-  womanPrefab: {fileID: 0}
-  childPrefab: {fileID: 0}
-  dogPrefab: {fileID: 0}
+  manPrefab: {fileID: 4552357282600142190, guid: 54d1a60db86b58048b2be2002e5f50e4, type: 3}
+  womanPrefab: {fileID: 3322452364817230810, guid: 6633f3b838b14634b8cda0497a114470, type: 3}
+  manVariants:
+  - {fileID: 4552357282600142190, guid: 54d1a60db86b58048b2be2002e5f50e4, type: 3}
+  - {fileID: 8343952489471537309, guid: 2b5c3ec92571f3e4485a14cf2683d7ca, type: 3}
+  womanVariants:
+  - {fileID: 3322452364817230810, guid: 6633f3b838b14634b8cda0497a114470, type: 3}
+  - {fileID: 4140335124308988993, guid: 74d8e83fa68a26f4a941e89a02fcbc9b, type: 3}
+  childPrefab: {fileID: 5943003273878664568, guid: fa90c0d3dbdfdb74d92cd922c69dfdd6, type: 3}
+  childVariants:
+  - {fileID: 5943003273878664568, guid: fa90c0d3dbdfdb74d92cd922c69dfdd6, type: 3}
+  - {fileID: 3774091381272887135, guid: d702f29ad1e01094593dadb96bd5cad6, type: 3}
+  dogPrefab: {fileID: 5037552139980835441, guid: e49971348e74b754ba77bcaace14b797, type: 3}
   tentPrefab: {fileID: 0}
   campRadius: 11
   dogsPerTwoFamilies: 1
+  campfirePrefab: {fileID: 59788876795114592, guid: e2cef8adb1d6a364b8c3f63e2ca18b05, type: 3}
+  campfireSeatRadius: 3.2
+  gravePrefab: {fileID: 0}
+  cemeteryDistance: 26
+  woodBundlePrefab: {fileID: 100108, guid: b2a587f4ca04a5b499926144e18c43e3, type: 3}
+  scrapBundlePrefab: {fileID: 0}
+  immigrationEnabled: 1
+  migrantFamilyPreset: {fileID: 0}
+  immigrationCheckHours: 6
+  immigrationChance: 0.5
+  immigrationMinHope: 25
+  constructionNeedsWorkers: 1
+  idleAdultsHelpBuild: 1
+  buildersCarryMaterials: 1
   adultSpeed: 2.2
   childSpeed: 1.8
   dogSpeed: 3.2

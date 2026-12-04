@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f8fae51582feb4d9dd7c070038e6ea, type: 3}
+  m_Name: sucataria
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
+  id: sucataria
+  displayName: Sucataria
+  description: "P\xE1tio dos catadores. Junta, separa e prensa a sucata recolhida pelo mapa."
+  icon: {fileID: 21300000, guid: 18a0cdafb6b294540b24225ede36296b, type: 3}
+  category: 0
+  prefab: {fileID: 442184052267184057, guid: e9bf49d4af0318c48b39bb51ae4cbea7, type: 3}
+  size: {x: 5, y: 5}
+  canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 1
+  countsAsHouse: 0
+  familyCapacity: 1
+  woodCost: 20
+  scrapCost: 5
+  constructionDurationSeconds: 20
+  jobSlots:
+  - job: 2
+    capacity: 3
+  requiredBuildings: []
+  minCompletedHouses: 0
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  lotStagePrefab: {fileID: 3650056280246572099, guid: 0cd8f03096890064aae540c528280178, type: 3}
+  foundationStagePrefab: {fileID: 2965572414484430914, guid: fe7c0dd5416ca274195aab85463c362f, type: 3}
+  midStagePrefab: {fileID: 2209987082493756285, guid: fdfb0e665d0a4704da7fb6b0c852dbf7, type: 3}
+  completedStagePrefab: {fileID: 442184052267184057, guid: e9bf49d4af0318c48b39bb51ae4cbea7, type: 3}

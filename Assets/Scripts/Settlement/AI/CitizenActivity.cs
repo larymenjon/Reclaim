@@ -24,7 +24,12 @@ namespace Reclaim.Settlement.AI
         Protesting,
         Socializing,
         Playing,
-        Wandering
+        Wandering,
+        Farming,
+        DrawingWater,
+        Treating,
+        Trading,
+        Refining
     }
 
     public static class CitizenActivityNames
@@ -54,6 +59,11 @@ namespace Reclaim.Settlement.AI
                 case CitizenActivity.Socializing: return "Conversando";
                 case CitizenActivity.Playing: return "Brincando";
                 case CitizenActivity.Wandering: return "Andando por perto";
+                case CitizenActivity.Farming: return "Cuidando da horta";
+                case CitizenActivity.DrawingWater: return "Tirando água do poço";
+                case CitizenActivity.Treating: return "Atendendo doentes";
+                case CitizenActivity.Trading: return "Negociando com caravanas";
+                case CitizenActivity.Refining: return "Refinando combustível";
                 default: return "Parado";
             }
         }

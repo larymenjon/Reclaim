@@ -43,6 +43,10 @@ namespace Reclaim.Population
         [SerializeField, Range(0f, 100f)] private float starvationHungerThreshold = 60f;
         [Tooltip("Quantos graus abaixo da tolerância da família equivalem a frio máximo.")]
         [SerializeField, Min(1f)] private float coldGapForMaxPressure = 25f;
+        [Tooltip("Combustível queimado por morador por dia de frio (aquecedores). 0 desliga o aquecimento.")]
+        [SerializeField, Min(0f)] private float fuelPerMemberPerColdDay = 0.4f;
+        [Tooltip("Quanto do frio o combustível corta quando a demanda é toda atendida.")]
+        [SerializeField, Range(0f, 1f)] private float fuelColdReduction = 0.7f;
 
         [Header("Pressão na moral (por dia)")]
         [SerializeField] private float moraleLossFromDeficit = 22f;
@@ -73,14 +77,17 @@ namespace Reclaim.Population
             _resourceStock = resourceStock;
         }
 
+        /// <summary>Multiplica o consumo de comida e água (dificuldade do Novo Jogo).</summary>
+        public float ConsumptionMultiplier { get; set; } = 1f;
+
         /// <summary>Quanto a população atual consome por dia. Usado para calcular dias de reserva.</summary>
         public float GetDailyDemand(ResourceType type)
         {
             int population = _familyManager != null ? _familyManager.TotalPopulation : 0;
             switch (type)
             {
-                case ResourceType.Food: return population * foodPerMemberPerDay;
-                case ResourceType.Water: return population * waterPerMemberPerDay;
+                case ResourceType.Food: return population * foodPerMemberPerDay * ConsumptionMultiplier;
+                case ResourceType.Water: return population * waterPerMemberPerDay * ConsumptionMultiplier;
                 default: return 0f;
             }
         }
@@ -94,6 +101,7 @@ namespace Reclaim.Population
 
             float foodDeficit = RationDeficit(ResourceType.Food, context.DeltaDays);
             float waterDeficit = RationDeficit(ResourceType.Water, context.DeltaDays);
+            float heating01 = BurnFuelForHeating(context.TemperatureCelsius, context.DeltaDays);
 
             int starving = 0;
             int sick = 0;
@@ -108,7 +116,7 @@ namespace Reclaim.Population
                     continue;
                 }
 
-                float coldPressure = GetColdPressure(family, context.TemperatureCelsius);
+                float coldPressure = GetColdPressure(family, context.TemperatureCelsius) * (1f - fuelColdReduction * heating01);
                 if (ApplyNutrition(family, foodDeficit, waterDeficit, context.DeltaDays))
                 {
                     starving++;
@@ -139,6 +147,36 @@ namespace Reclaim.Population
 
             float consumed = _resourceStock.ConsumeUpTo(type, required);
             return Mathf.Clamp01((required - consumed) / required);
+        }
+
+        /// <summary>
+        /// Nos dias em que alguma família passa frio, os aquecedores queimam combustível (posto de combustível).
+        /// Devolve a fração da demanda atendida (0 = sem combustível, 1 = todos aquecidos).
+        /// </summary>
+        private float BurnFuelForHeating(float temperatureCelsius, float deltaDays)
+        {
+            if (fuelPerMemberPerColdDay <= 0f || fuelColdReduction <= 0f)
+            {
+                return 0f;
+            }
+
+            int coldMembers = 0;
+            for (int i = 0; i < _familyManager.Families.Count; i++)
+            {
+                Family family = _familyManager.Families[i];
+                if (family.IsAlive && GetColdPressure(family, temperatureCelsius) > 0f)
+                {
+                    coldMembers += family.MembersCount;
+                }
+            }
+
+            float required = coldMembers * fuelPerMemberPerColdDay * deltaDays;
+            if (required <= 0f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(_resourceStock.ConsumeUpTo(ResourceType.Fuel, required) / required);
         }
 
         private float GetColdPressure(Family family, float temperatureCelsius)

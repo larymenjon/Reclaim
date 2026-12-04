@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f8fae51582feb4d9dd7c070038e6ea, type: 3}
+  m_Name: madeireira
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
+  id: madeireira
+  displayName: Madeireira
+  description: "Base dos lenhadores. Corta e empilha a madeira das \xE1rvores por perto."
+  icon: {fileID: 21300000, guid: 18a0cdafb6b294540b24225ede36296b, type: 3}
+  category: 0
+  prefab: {fileID: 7773259736700071878, guid: 9ffe71aacbceaa9438bbba9332f50d2e, type: 3}
+  size: {x: 5, y: 5}
+  canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 1
+  countsAsHouse: 0
+  familyCapacity: 1
+  woodCost: 15
+  scrapCost: 5
+  constructionDurationSeconds: 16
+  jobSlots:
+  - job: 1
+    capacity: 3
+  requiredBuildings: []
+  minCompletedHouses: 0
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  lotStagePrefab: {fileID: 3952698300326922337, guid: 55b77d5e2cc60524293608b41564fb77, type: 3}
+  foundationStagePrefab: {fileID: 8913682133651306409, guid: 26bfa9de2332eef488e6565da11aa5bb, type: 3}
+  midStagePrefab: {fileID: 3337751737163817899, guid: 2fb0248611fcd1547b4a2c30b654ccf3, type: 3}
+  completedStagePrefab: {fileID: 7773259736700071878, guid: 9ffe71aacbceaa9438bbba9332f50d2e, type: 3}

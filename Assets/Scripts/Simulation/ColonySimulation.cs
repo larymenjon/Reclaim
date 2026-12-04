@@ -3,6 +3,7 @@ using Reclaim.Calendar;
 using Reclaim.Climate;
 using Reclaim.Economy;
 using Reclaim.Events;
+using Reclaim.Flow;
 using Reclaim.Morale;
 using Reclaim.Population;
 using UnityEngine;
@@ -31,6 +32,12 @@ namespace Reclaim.Simulation
         [Tooltip("Dias seguidos com moral média abaixo do limite até a derrota. 0 desativa.")]
         [SerializeField, Min(0)] private int consecutiveLowMoraleDaysToFail = 3;
 
+        [Header("Novo Jogo")]
+        [Tooltip("Usa a dificuldade e o mapa escolhidos no Novo Jogo (famílias, esperança, estoques e consumo). Desligue para testar com os valores do Inspector.")]
+        [SerializeField] private bool applyNewGameDifficulty = true;
+
+        private DifficultyDefinition _difficulty;
+        private NewGameMap _map;
         private int _lowMoraleDayStreak;
         private bool _pausedByEvent;
 
@@ -86,6 +93,14 @@ namespace Reclaim.Simulation
 
         private void InitializeSystems()
         {
+            bool hasStart = applyNewGameDifficulty && NewGameStart.TryResolve(out _difficulty, out _map);
+            if (hasStart)
+            {
+                familyManager.StartingFamilyCountOverride = _difficulty.StartingFamilies;
+                moraleSystem.InitialHopeOverride = _difficulty.StartingHope;
+                needsSystem.ConsumptionMultiplier = Mathf.Max(0.1f, _difficulty.ConsumptionMultiplier);
+            }
+
             resourceStock.Initialize();
             familyManager.Initialize();
             needsSystem.Initialize(familyManager, resourceStock);
@@ -93,7 +108,24 @@ namespace Reclaim.Simulation
             eventManager.Initialize(resourceStock, familyManager, moraleSystem);
             climate.Initialize(clock.CurrentDate);
 
+            if (hasStart)
+            {
+                ApplyStartingStock();
+            }
+
             CurrentSnapshot = BuildSnapshot(clock.CurrentTick, clock.CurrentDate.DayIndex);
+        }
+
+        /// <summary>Estoque inicial igual ao resumo do Novo Jogo: madeira e sucata vezes o mapa, comida e água em dias.</summary>
+        private void ApplyStartingStock()
+        {
+            float woodMultiplier = _map != null ? _map.WoodMultiplier : 1f;
+            float scrapMultiplier = _map != null ? _map.ScrapMultiplier : 1f;
+            resourceStock.SetAmount(ResourceType.Wood, Mathf.Round(_difficulty.StartingWood * woodMultiplier));
+            resourceStock.SetAmount(ResourceType.Scrap, Mathf.Round(_difficulty.StartingScrap * scrapMultiplier));
+            resourceStock.SetAmount(ResourceType.Food, Mathf.Ceil(_difficulty.FoodDays * needsSystem.GetDailyDemand(ResourceType.Food)));
+            resourceStock.SetAmount(ResourceType.Water, Mathf.Ceil(_difficulty.WaterDays * needsSystem.GetDailyDemand(ResourceType.Water)));
+            Debug.Log($"[ColonySimulation] Partida: {_difficulty.DisplayName}, {familyManager.FamilyCount} famílias, {familyManager.TotalPopulation} moradores.");
         }
 
         private void HandleTick(int tickIndex, CalendarDate date, float deltaDays)

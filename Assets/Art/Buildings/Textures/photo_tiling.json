@@ -1,0 +1,80 @@
+{
+ "items": [
+  {
+   "family": "Madeira",
+   "scale": 0.6
+  },
+  {
+   "family": "Casca",
+   "scale": 0.8
+  },
+  {
+   "family": "Metal",
+   "scale": 2.0
+  },
+  {
+   "family": "Concreto",
+   "scale": 0.9225
+  },
+  {
+   "family": "Tijolo",
+   "scale": 1.0
+  },
+  {
+   "family": "Pedra",
+   "scale": 0.3704
+  },
+  {
+   "family": "Terra",
+   "scale": 0.75
+  },
+  {
+   "family": "Grama",
+   "scale": 1.0
+  },
+  {
+   "family": "Reboco",
+   "scale": 1.0
+  },
+  {
+   "family": "Asfalto",
+   "scale": 1.0
+  },
+  {
+   "family": "Telha",
+   "scale": 1.0
+  },
+  {
+   "family": "Pintura",
+   "scale": 1.0
+  },
+  {
+   "family": "Ferrugem",
+   "scale": 1.0
+  },
+  {
+   "family": "Tabua",
+   "scale": 1.0
+  },
+  {
+   "family": "Entulho",
+   "scale": 1.0
+  },
+  {
+   "family": "Zinco",
+   "scale": 1.0
+  },
+  {
+   "family": "Casca_Pinho",
+   "scale": 1.0
+  },
+  {
+   "family": "Casca_Morta",
+   "scale": 1.0
+  },
+  {
+   "family": "Lataria",
+   "scale": 1.0
+  }
+ ]
+}

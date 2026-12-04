@@ -14,7 +14,12 @@ namespace Reclaim.Work
         Planter = 3,
         Builder = 4,
         Scientist = 5,
-        Student = 6
+        Student = 6,
+        Farmer = 7,
+        WaterCarrier = 8,
+        Medic = 9,
+        Merchant = 10,
+        Refiner = 11
     }
 
     /// <summary>Quantos trabalhadores de um ofício cabem em uma construção.</summary>
@@ -37,6 +42,11 @@ namespace Reclaim.Work
                 case JobType.Builder: return "Construtor";
                 case JobType.Scientist: return "Cientista";
                 case JobType.Student: return "Estudante";
+                case JobType.Farmer: return "Agricultor";
+                case JobType.WaterCarrier: return "Coletor de água";
+                case JobType.Medic: return "Médico";
+                case JobType.Merchant: return "Comerciante";
+                case JobType.Refiner: return "Frentista";
                 default: return "Sem ofício";
             }
         }
@@ -52,6 +62,11 @@ namespace Reclaim.Work
                 case JobType.Builder: return "Busca material no armazém e trabalha nas obras abertas.";
                 case JobType.Scientist: return "Pesquisa a tecnologia escolhida. Formado rende mais que leigo.";
                 case JobType.Student: return "Estuda até se formar. Formados viram cientistas melhores.";
+                case JobType.Farmer: return "Cuida da horta e colhe comida para a colônia.";
+                case JobType.WaterCarrier: return "Tira e filtra água do poço para a colônia.";
+                case JobType.Medic: return "Trata os doentes e recupera a saúde das famílias. Gasta remédios.";
+                case JobType.Merchant: return "Troca sucata com caravanas por comida e remédios.";
+                case JobType.Refiner: return "Refina sucata e tanques velhos em combustível para aquecer as casas no frio.";
                 default: return "";
             }
         }

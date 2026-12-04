@@ -34,7 +34,7 @@ namespace Reclaim.Settlement.AI
         [SerializeField, Range(0f, 1f)] private float eatPriority = 0.65f;
         [SerializeField, Range(0f, 1f)] private float workPriority = 0.6f;
         [SerializeField, Range(0f, 1f)] private float protestPriority = 0.55f;
-        [SerializeField, Range(0f, 1f)] private float volunteerBuildPriority = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float volunteerBuildPriority = 0.62f;
         [SerializeField, Range(0f, 1f)] private float socializePriority = 0.4f;
         [SerializeField, Range(0f, 1f)] private float playPriority = 0.4f;
         [SerializeField, Range(0f, 1f)] private float wanderPriority = 0.15f;

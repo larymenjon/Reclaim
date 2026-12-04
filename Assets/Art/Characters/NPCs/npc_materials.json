@@ -1,0 +1,712 @@
+{
+ "items": [
+  {
+   "name": "M_Cao_Claro",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.6038273572921753,
+    0.4479884207248688,
+    0.2632734179496765
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1499999761581421
+  },
+  {
+   "name": "M_Cao_Escuro",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.04696420207619667,
+    0.02451501414179802,
+    0.011645430698990822
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1499999761581421
+  },
+  {
+   "name": "M_Cao_Nariz",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.0030959751456975937,
+    0.0027089782524853945,
+    0.0023219813592731953
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5999999940395355
+  },
+  {
+   "name": "M_Cao_Pelo",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.34239163994789124,
+    0.17064493894577026,
+    0.06372379511594772
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1499999761581421
+  },
+  {
+   "name": "M_Colete",
+   "texture": "T_Colete",
+   "alphaClip": false,
+   "color": [
+    0.13286831974983215,
+    0.10048151016235352,
+    0.059253521263599396
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.10000002384185791
+  },
+  {
+   "name": "M_Ferramenta_Ferro",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.17064493894577026,
+    0.17064493894577026,
+    0.17886750400066376
+   ],
+   "metallic": 0.8999999761581421,
+   "smoothness": 0.550000011920929
+  },
+  {
+   "name": "M_Ferramenta_Madeira",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    0.17064493894577026,
+    0.08353512734174728,
+    0.03310476616024971
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "M_Jaqueta_Bege",
+   "texture": "T_Jaqueta_Bege",
+   "alphaClip": false,
+   "color": [
+    0.34239163994789124,
+    0.2632734179496765,
+    0.16264718770980835
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.10000002384185791
+  },
+  {
+   "name": "M_Jaqueta_Couro",
+   "texture": "T_Jaqueta_Couro",
+   "alphaClip": false,
+   "color": [
+    0.06372379511594772,
+    0.03310476616024971,
+    0.01960664801299572
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.44999998807907104
+  },
+  {
+   "name": "M_Jaqueta_Verde",
+   "texture": "T_Jaqueta_Verde",
+   "alphaClip": false,
+   "color": [
+    0.0889815241098404,
+    0.1473190039396286,
+    0.06372379511594772
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.10000002384185791
+  },
+  {
+   "name": "M_Mochila",
+   "texture": "T_Mochila",
+   "alphaClip": false,
+   "color": [
+    0.0889815241098404,
+    0.03968190774321556,
+    0.03310476616024971
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.10000002384185791
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.bob01",
+   "texture": "T_NPC_Crianca_Menina_Body_bob01",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.body",
+   "texture": "T_young_darkskinned_female_diffuse",
+   "alphaClip": false,
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.eyebrow011",
+   "texture": "T_eyebrow011",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.eyelashes02",
+   "texture": "T_eyelashes02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.female_casualsuit02",
+   "texture": "T_NPC_Crianca_Menina_Body_female_casualsuit02",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.female_casualsuit02_Calca",
+   "texture": "T_NPC_Crianca_Menina_Body_female_casualsuit02_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.low-poly",
+   "texture": "T_brown_eye",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menina_Body.shoes05",
+   "texture": "T_NPC_Crianca_Menina_Body_shoes05",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.body",
+   "texture": "T_young_lightskinned_male_diffuse2",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.eyebrow002",
+   "texture": "T_eyebrow002",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.eyelashes02",
+   "texture": "",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.low-poly",
+   "texture": "",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.male_worksuit01",
+   "texture": "T_NPC_Crianca_Menino_Body_male_worksuit01",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.male_worksuit01_Calca",
+   "texture": "T_NPC_Crianca_Menino_Body_male_worksuit01_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.shoes02",
+   "texture": "T_NPC_Crianca_Menino_Body_shoes02",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Crianca_Menino_Body.short01",
+   "texture": "T_NPC_Crianca_Menino_Body_short01",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.body",
+   "texture": "T_old_lightskinned_male_diffuse",
+   "alphaClip": false,
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.eyebrow006",
+   "texture": "T_eyebrow006",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.eyelashes02",
+   "texture": "T_eyelashes02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.low-poly",
+   "texture": "T_brown_eye",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.male_casualsuit02",
+   "texture": "T_NPC_Homem_Colete_Body_male_casualsuit02",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.male_casualsuit02_Calca",
+   "texture": "T_NPC_Homem_Colete_Body_male_casualsuit02_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.shoes02",
+   "texture": "T_shoes02_diffuse",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Colete_Body.short04",
+   "texture": "T_NPC_Homem_Colete_Body_short04",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.body",
+   "texture": "T_middleage_lightskinned_male_diffuse",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    0.949999988079071,
+    0.8500000238418579
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.eyebrow001",
+   "texture": "T_eyebrow001",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.eyelashes02",
+   "texture": "T_eyelashes02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.low-poly",
+   "texture": "T_brown_eye",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.male_casualsuit03",
+   "texture": "T_NPC_Homem_Jaqueta_Body_male_casualsuit03",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.male_casualsuit03_Calca",
+   "texture": "T_NPC_Homem_Jaqueta_Body_male_casualsuit03_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.shoes03",
+   "texture": "T_NPC_Homem_Jaqueta_Body_shoes03",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Homem_Jaqueta_Body.short02",
+   "texture": "T_NPC_Homem_Jaqueta_Body_short02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.body",
+   "texture": "T_young_darkskinned_female_diffuse",
+   "alphaClip": false,
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.eyebrow011",
+   "texture": "T_eyebrow011",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.eyelashes02",
+   "texture": "T_eyelashes02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.female_casualsuit01",
+   "texture": "T_NPC_Mulher_Bege_Body_female_casualsuit01",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.female_casualsuit01_Calca",
+   "texture": "T_NPC_Mulher_Bege_Body_female_casualsuit01_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.low-poly",
+   "texture": "T_brown_eye",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.shoes03",
+   "texture": "T_NPC_Mulher_Bege_Body_shoes03",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Bege_Body.short03",
+   "texture": "T_NPC_Mulher_Bege_Body_short03",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.body",
+   "texture": "T_young_lightskinned_female_diffuse",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.eyebrow010",
+   "texture": "T_eyebrow010",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.eyelashes02",
+   "texture": "T_eyelashes02",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.female_casualsuit01",
+   "texture": "T_NPC_Mulher_Verde_Body_female_casualsuit01",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.female_casualsuit01_Calca",
+   "texture": "T_NPC_Mulher_Verde_Body_female_casualsuit01_Calca",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.low-poly",
+   "texture": "T_brown_eye",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.ponytail01",
+   "texture": "T_NPC_Mulher_Verde_Body_ponytail01",
+   "alphaClip": true,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  },
+  {
+   "name": "NPC_Mulher_Verde_Body.shoes03",
+   "texture": "T_NPC_Mulher_Verde_Body_shoes03",
+   "alphaClip": false,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.30000001192092896
+  }
+ ]
+}

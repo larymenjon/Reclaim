@@ -44,9 +44,16 @@ namespace Reclaim.Population
             _rng = randomSeed == 0 ? new System.Random() : new System.Random(randomSeed);
             _families.Clear();
 
-            for (int i = 0; i < startingFamilies.Count; i++)
+            if (StartingFamilyCountOverride > 0)
             {
-                SpawnGroup(startingFamilies[i]);
+                SpawnOverrideCount(StartingFamilyCountOverride);
+            }
+            else
+            {
+                for (int i = 0; i < startingFamilies.Count; i++)
+                {
+                    SpawnGroup(startingFamilies[i]);
+                }
             }
 
             if (_families.Count == 0)
@@ -136,6 +143,27 @@ namespace Reclaim.Population
         public float GetAverageHealth() => Average(family => family.Health);
 
         public float GetAverageHunger() => Average(family => family.Hunger);
+
+        /// <summary>Quantas famílias a partida começa (dificuldade do Novo Jogo). 0 usa os grupos do Inspector.</summary>
+        public int StartingFamilyCountOverride { get; set; }
+
+        /// <summary>Distribui o total da dificuldade entre os presets dos grupos, em rodízio.</summary>
+        private void SpawnOverrideCount(int total)
+        {
+            List<FamilyPresetData> presets = new List<FamilyPresetData>();
+            for (int i = 0; i < startingFamilies.Count; i++)
+            {
+                if (startingFamilies[i].Preset != null && startingFamilies[i].Count > 0)
+                {
+                    presets.Add(startingFamilies[i].Preset);
+                }
+            }
+
+            for (int i = 0; i < total && presets.Count > 0; i++)
+            {
+                AddFamily(presets[i % presets.Count]);
+            }
+        }
 
         private void SpawnGroup(StartingFamilyGroup group)
         {

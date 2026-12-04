@@ -45,6 +45,28 @@ namespace Reclaim.Events
         [Header("Choices")]
         [SerializeField] private List<EventChoice> choices = new List<EventChoice>();
 
+        /// <summary>Evento montado em código (DefaultEvents), para a partida não ficar sem eventos.</summary>
+        public static EventData CreateRuntime(string id, string eventTitle, string text, EventTriggerMode mode, float weight,
+            int cooldown, int minDay, IEnumerable<EventChoice> options)
+        {
+            EventData data = CreateInstance<EventData>();
+            data.name = id;
+            data.eventId = id;
+            data.title = eventTitle;
+            data.description = text;
+            data.triggerMode = mode;
+            data.baseWeight = weight;
+            data.cooldownTicks = cooldown;
+            data.minDayToTrigger = minDay;
+            data.choices = new List<EventChoice>(options);
+            return data;
+        }
+
+        public EventData WithLowFood(float threshold01) { requireLowFood = true; lowFoodThreshold01 = threshold01; return this; }
+        public EventData WithLowHope(float threshold) { requireLowHope = true; lowHopeThreshold = threshold; return this; }
+        public EventData WithCold(float celsius) { requireColdWeather = true; coldTemperatureThreshold = celsius; return this; }
+        public EventData WithMinPopulation(int population) { minPopulation = population; return this; }
+
         public string EventId => eventId;
         public string Title => title;
         public string Description => description;

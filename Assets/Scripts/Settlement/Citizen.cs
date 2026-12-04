@@ -275,7 +275,8 @@ namespace Reclaim.Settlement
                 efficiency *= AI.SickEfficiency;
             }
 
-            return Mathf.Clamp(efficiency, AI.MinEfficiency, 1f);
+            // Painéis solares (luz e ferramentas elétricas) somam por cima do teto normal.
+            return Mathf.Clamp(efficiency, AI.MinEfficiency, 1f) * (1f + Context.WorkEfficiencyBonus);
         }
 
         public void SetInside(bool inside)
@@ -514,7 +515,7 @@ namespace Reclaim.Settlement
 
             if (Context.IsRoad(transform.position))
             {
-                speed *= AI.RoadSpeedMultiplier;
+                speed *= AI.RoadSpeedMultiplier * (Road.RoadResearch.IsPaved ? Road.RoadResearch.PavedSpeedBonus : 1f);
             }
 
             return speed;
@@ -571,7 +572,29 @@ namespace Reclaim.Settlement
                 return AI.WarmthGainNearFire;
             }
 
-            return coldGap > 0f ? -coldLoss : AI.WarmthRecoveryOutdoors;
+            if (coldGap <= 0f)
+            {
+                return AI.WarmthRecoveryOutdoors;
+            }
+
+            // Esforço físico aquece: na obra ou carregando material o frio pesa pela metade.
+            return IsDoingPhysicalWork() ? -coldLoss * 0.5f : -coldLoss;
+        }
+
+        private bool IsDoingPhysicalWork()
+        {
+            switch (Activity)
+            {
+                case CitizenActivity.Chopping:
+                case CitizenActivity.Collecting:
+                case CitizenActivity.Planting:
+                case CitizenActivity.Building:
+                case CitizenActivity.FetchingMaterial:
+                case CitizenActivity.Hauling:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private float EnergyRate()

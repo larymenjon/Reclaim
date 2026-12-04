@@ -16,19 +16,28 @@ MonoBehaviour:
   displayName: Casa grande
   description: "Abriga 4 fam\xEDlias. Casa com vaga livre atrai fam\xEDlias que est\xE3o na estrada."
   icon: {fileID: 21300000, guid: 3c97f5308b66a564a981d845839f8d22, type: 3}
-  prefab: {fileID: 1410068957854387501, guid: 0304cced50feff84a8db12bd03d1cf6a, type: 3}
-  size: {x: 2, y: 2}
+  category: 1
+  prefab: {fileID: 8789950644580325266, guid: 7e2b7a362ef0e9f4fa8c3b751d4aeee6, type: 3}
+  size: {x: 5, y: 5}
   canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 1
   countsAsHouse: 1
   familyCapacity: 4
   woodCost: 40
   scrapCost: 25
   constructionDurationSeconds: 10
-  foundationStagePrefab: {fileID: 3697782747456591798, guid: 5c181c520739698498ac14fb67253528, type: 3}
-  midStagePrefab: {fileID: 811803722756758650, guid: d5f7637cb6f82764db9a6a7a2a6a91cf, type: 3}
-  completedStagePrefab: {fileID: 4951012691837065938, guid: e685644a3cb1d2545b40fbf1b8722908, type: 3}
-  category: 1
+  jobSlots: []
   requiredBuildings:
   - {fileID: 11400000, guid: dbc829eb3e3c0a840be6377156e35774, type: 2}
   - {fileID: 11400000, guid: 3b026445be5f8d44d885bf9b88a4a918, type: 2}
   minCompletedHouses: 1
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  lotStagePrefab: {fileID: 362239987572203300, guid: d96a74f0ce71bdd44b801255e686c6d2, type: 3}
+  foundationStagePrefab: {fileID: 4089614874743791972, guid: dc37c849587c0e1498242cec7e71334c, type: 3}
+  midStagePrefab: {fileID: 2719145749897000454, guid: 4545ea048c78e354581e7082e48cb2e7, type: 3}
+  completedStagePrefab: {fileID: 8789950644580325266, guid: 7e2b7a362ef0e9f4fa8c3b751d4aeee6, type: 3}

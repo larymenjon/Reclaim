@@ -36,6 +36,14 @@ namespace Reclaim.Settlement
                 RenderSettings.fogMode = FogMode.Linear;
                 RenderSettings.fogStartDistance = settings.FogStartDistance;
                 RenderSettings.fogEndDistance = settings.FogEndDistance;
+                if (MapTerrainLoader.Current != null && MapTerrainLoader.Current.Fog)
+                {
+                    // Névoa do mapa (Lago Rubro): começa perto e fecha bem antes do horizonte.
+                    float k = Mathf.Clamp01(MapTerrainLoader.Current.FogDensity * 100f);
+                    RenderSettings.fogStartDistance = settings.FogStartDistance * Mathf.Lerp(1f, 0.15f, k);
+                    RenderSettings.fogEndDistance = settings.FogEndDistance * Mathf.Lerp(1f, 0.4f, k);
+                }
+
                 UpdateFogColor();
             }
         }
@@ -52,7 +60,13 @@ namespace Reclaim.Settlement
         {
             float hour = _clock != null ? _clock.CurrentDate.DayProgress01 * 24f : 12f;
             float daylight = Mathf.Clamp01(Mathf.Sin((hour - 6f) / 12f * Mathf.PI) * 1.6f);
-            RenderSettings.fogColor = Color.Lerp(_settings.FogNightColor, _settings.FogDayColor, daylight);
+            Color color = Color.Lerp(_settings.FogNightColor, _settings.FogDayColor, daylight);
+            if (MapTerrainLoader.Current != null && MapTerrainLoader.Current.Fog)
+            {
+                color = Color.Lerp(color, MapTerrainLoader.Current.FogColor * Mathf.Lerp(0.35f, 1f, daylight), 0.65f);
+            }
+
+            RenderSettings.fogColor = color;
         }
 
         private void BuildRing(Rect rect)

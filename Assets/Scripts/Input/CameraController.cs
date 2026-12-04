@@ -37,14 +37,15 @@ namespace Reclaim.Input
         [SerializeField] private float zoomDeceleration = 16f;
         [SerializeField] private float zoomSmoothTime = 0.2f;
         [SerializeField] private float maxZoomSpeed = 4f;
-        [SerializeField] private float minZoomDistance = 8f;
+        [SerializeField] private float minZoomDistance = 4f;
         [SerializeField] private float maxZoomDistance = 65f;
+        [Tooltip("Abaixo desta distância cada passo da roda anda menos, para o zoom fechado ficar fino.")]
+        [SerializeField, Min(1f)] private float fineZoomDistance = 40f;
         [SerializeField] private bool zoomTowardMouse = true;
         [SerializeField] private float zoomToMouseInfluence = 0.15f;
         [SerializeField] private LayerMask groundRaycastMask = ~0;
         [SerializeField] private float fallbackGroundHeight = 0f;
-        [SerializeField, Min(0f)] private float minimumCameraHeightAboveGround = 3f;
-        [SerializeField, Min(0.01f)] private float groundHeightAdjustSmoothTime = 0.18f;
+        [SerializeField, Min(0f)] private float minimumCameraHeightAboveGround = 1.5f;
         [SerializeField] private bool placeRigAtBoundsCenterOnAwake = true;
 
         [Header("Rotation & Auto-Pitch")]
@@ -98,6 +99,8 @@ namespace Reclaim.Input
         private float _zoomDistanceVelocity;
         private float _zoomSpeed;
         private bool _useOrbitCameraMode;
+        private bool _edgeScrollArmed;
+        private Vector2? _firstPointerPosition;
 
         private void Awake()
         {
@@ -131,6 +134,7 @@ namespace Reclaim.Input
             ProcessRotation(dt);
             ProcessZoom(dt);
             ClampTargets();
+            FollowGroundWithPivot();
             ApplySmoothedState(dt);
         }
 
@@ -202,7 +206,8 @@ namespace Reclaim.Input
 
             _zoomSpeed = Mathf.Clamp(_zoomSpeed, -maxZoomSpeed, maxZoomSpeed);
 
-            _targetZoomDistance -= _zoomSpeed * zoomSensitivity;
+            float fineStep = Mathf.Clamp(_targetZoomDistance / fineZoomDistance, 0.1f, 1f);
+            _targetZoomDistance -= _zoomSpeed * zoomSensitivity * fineStep;
             _targetZoomDistance = Mathf.Clamp(_targetZoomDistance, minZoomDistance, maxZoomDistance);
 
             if (zoomTowardMouse && !Mathf.Approximately(scrollDelta, 0f) && TryGetMouseGroundPoint(out Vector3 mouseGroundPoint))
@@ -251,6 +256,27 @@ namespace Reclaim.Input
             GetEffectiveBounds(out float minX, out float maxX, out float minZ, out float maxZ);
             _targetRigPosition.x = Mathf.Clamp(_targetRigPosition.x, minX, maxX);
             _targetRigPosition.z = Mathf.Clamp(_targetRigPosition.z, minZ, maxZ);
+        }
+
+        // No modo órbita a câmera gira em volta de um ponto no chão, e o zoom é a distância até ele.
+        // Antes o ponto ficava na altura inicial da câmera, e o zoom mínimo ainda parava lá no alto.
+        private void FollowGroundWithPivot()
+        {
+            if (_useOrbitCameraMode)
+            {
+                _targetRigPosition.y = PivotGroundHeightAt(_targetRigPosition.x, _targetRigPosition.z);
+            }
+        }
+
+        // Usa o terreno, quando há, para o ponto não pular em cima de telhados e moradores.
+        private float PivotGroundHeightAt(float x, float z)
+        {
+            if (mapTerrain != null && mapTerrain.terrainData != null)
+            {
+                return mapTerrain.SampleHeight(new Vector3(x, 0f, z)) + mapTerrain.transform.position.y;
+            }
+
+            return SampleGroundHeightAt(x, z);
         }
 
         private Vector3 ApplyElasticEdgeResistance(Vector3 desiredVelocity)
@@ -338,6 +364,22 @@ namespace Reclaim.Input
         private Vector2 GetEdgeScrollInput()
         {
             Vector2 mouse = PointerInput.Position;
+            // Até o mouse se mexer pela primeira vez o Input System informa (0, 0), que parece o canto
+            // inferior esquerdo: sem isto a câmera escorrega até o canto do mapa logo ao abrir a partida.
+            if (!_edgeScrollArmed)
+            {
+                if (_firstPointerPosition == null)
+                {
+                    _firstPointerPosition = mouse;
+                }
+
+                _edgeScrollArmed = (mouse - _firstPointerPosition.Value).sqrMagnitude > 4f;
+                if (!_edgeScrollArmed)
+                {
+                    return Vector2.zero;
+                }
+            }
+
             if (!Application.isFocused || PointerInput.MiddleHeld || !IsInsideWindow(mouse))
             {
                 return Vector2.zero;
@@ -455,6 +497,9 @@ namespace Reclaim.Input
 
             if (_useOrbitCameraMode)
             {
+                _targetRigPosition.y = PivotGroundHeightAt(_targetRigPosition.x, _targetRigPosition.z);
+                _currentRigPosition = _targetRigPosition;
+
                 Vector3 camPos = transform.position;
                 float camGroundHeight = SampleGroundHeightAt(camPos.x, camPos.z);
                 float minCamY = camGroundHeight + minimumCameraHeightAboveGround;
@@ -473,13 +518,12 @@ namespace Reclaim.Input
                 Vector3 camPos = transform.position;
                 float camGroundHeight = SampleGroundHeightAt(camPos.x, camPos.z);
                 float minCamY = camGroundHeight + minimumCameraHeightAboveGround;
+                // A posição sai do ponto no chão a cada quadro, então basta empurrar a câmera
+                // para cima aqui, sem levantar o ponto junto.
                 if (camPos.y < minCamY)
                 {
-                    float lift = Mathf.Lerp(0f, minCamY - camPos.y, 1f - Mathf.Exp(-Mathf.Max(0.01f, 1f / groundHeightAdjustSmoothTime) * deltaTime));
-                    camPos.y += lift;
+                    camPos.y = minCamY;
                     transform.position = camPos;
-                    _currentRigPosition.y += lift;
-                    _targetRigPosition.y += lift;
                 }
             }
         }

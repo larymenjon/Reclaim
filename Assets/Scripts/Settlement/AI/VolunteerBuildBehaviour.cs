@@ -3,7 +3,7 @@ using System.Collections;
 namespace Reclaim.Settlement.AI
 {
     /// <summary>
-    /// Adulto sem ofício ajuda nas obras durante o expediente. É o que ergue as primeiras casas,
+    /// Adulto sem ofício ajuda nas obras do começo do expediente até perto da hora de dormir. É o que ergue as primeiras casas,
     /// quando ninguém foi designado ainda. Desligue em SettlementSettings > Idle Adults Help Build
     /// para exigir construtores designados na oficina.
     /// </summary>
@@ -15,7 +15,7 @@ namespace Reclaim.Settlement.AI
         {
             SettlementContext context = citizen.Context;
             if (!citizen.IsAdult || citizen.HasJob || citizen.IsExhausted || !context.Settings.IdleAdultsHelpBuild
-                || !context.IsWorkTime || context.Work == null)
+                || !context.IsBuildDaylight || context.Work == null)
             {
                 return 0f;
             }

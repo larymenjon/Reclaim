@@ -31,10 +31,11 @@ namespace Reclaim.Settlement
         private const float OuterTentRingFactor = 1.6f;
         private const float HomeOffsetFromTent = 3f;
         private const float MapEdgeMargin = 25f;
-        private const float CampfireFootprintRadius = 1.2f;
+        private const float CampfireFootprintRadius = 2.2f;
         private const float StockpileDistance = 15f;
 
         private SettlementSettings _settings;
+        private EnvironmentCatalog _environment;
         private CitizenAISettings _ai;
         private SettlementContext _context;
         private ColonySimulation _simulation;
@@ -77,6 +78,7 @@ namespace Reclaim.Settlement
         private void Start()
         {
             _settings = SettlementSettings.LoadOrDefault();
+            _environment = EnvironmentCatalog.Load();
             _ai = CitizenAISettings.LoadOrDefault();
             _simulation = FindAnyObjectByType<ColonySimulation>();
             _families = _simulation.Families;
@@ -97,8 +99,11 @@ namespace Reclaim.Settlement
             CreateCemetery();
             BuildCamp();
             SpawnDogs();
+            ScatterRuins();
+            ScatterVehiclesAndProps();
             ScatterTrees();
             ScatterScrap();
+            ScatterUndergrowth();
             CreateHorizon();
             CreateWorkUi();
             CreateObjectives();
@@ -223,6 +228,7 @@ namespace Reclaim.Settlement
             _research.OnResearchCompleted += HandleResearchCompleted;
             _context.Research = _research;
             BuildingUnlocks.IsResearchCompleted = _research.IsCompleted;
+            Road.RoadResearch.Hook(_research);
         }
 
         private static void HandleResearchCompleted(ResearchData research)
@@ -459,9 +465,9 @@ namespace Reclaim.Settlement
 
         private GameObject InstantiatePerson(CitizenKind kind)
         {
-            GameObject prefab = kind == CitizenKind.Man ? _settings.ManPrefab
-                : kind == CitizenKind.Woman ? _settings.WomanPrefab
-                : _settings.ChildPrefab;
+            GameObject prefab = kind == CitizenKind.Man ? _settings.PickManPrefab()
+                : kind == CitizenKind.Woman ? _settings.PickWomanPrefab()
+                : _settings.PickChildPrefab();
             return prefab != null ? Instantiate(prefab) : PlaceholderFactory.CreatePerson(kind);
         }
 
@@ -587,6 +593,12 @@ namespace Reclaim.Settlement
             _work.UnregisterSite(building);
             float cell = _context.Grid != null ? _context.Grid.CellSize : 1f;
             _context.Places.RegisterBuilding(building, BuildingEntry.PointFor(building, cell));
+            if (building.Data.WorkEfficiencyBonus > 0f)
+            {
+                _context.RegisterEfficiencyBuilding(building);
+                SettlementNotices.Post(SettlementNoticeKind.Good, building.Data.DisplayName,
+                    $"Trabalho {Mathf.RoundToInt(_context.WorkEfficiencyBonus * 100f)}% mais rápido com a energia");
+            }
 
             if (building.Data.JobSlots.Count > 0)
             {
@@ -670,7 +682,8 @@ namespace Reclaim.Settlement
 
         private void ScatterTrees()
         {
-            int target = _settings.TreeCount;
+            // Mapa com mais ou menos mata (madeira do Novo Jogo).
+            int target = Mathf.RoundToInt(_settings.TreeCount * (MapTerrainLoader.Current != null ? MapTerrainLoader.Current.WoodMultiplier : 1f));
             if (target <= 0)
             {
                 return;
@@ -696,7 +709,7 @@ namespace Reclaim.Settlement
                     ? RandomPointAround(clusters[Random.Range(0, clusters.Count)], 6f, 70f)
                     : RandomPointAround(_context.CampCenter, _settings.TreeClearRadiusAroundCamp, _settings.PopulateRadius);
 
-                if (!IsGoodSpot(point, _settings.TreeClearRadiusAroundCamp) || !ClaimSpacing(taken, point, _settings.MinTreeSpacing))
+                if (!IsFreeSpot(point, _settings.TreeClearRadiusAroundCamp) || !ClaimSpacing(taken, point, _settings.MinTreeSpacing))
                 {
                     continue;
                 }
@@ -716,18 +729,257 @@ namespace Reclaim.Settlement
 
             CapsuleCollider capsule = tree.AddComponent<CapsuleCollider>();
             capsule.radius = 0.6f;
-            capsule.height = 6f;
-            capsule.center = new Vector3(0f, 3f, 0f);
+            capsule.height = 8f;
+            capsule.center = new Vector3(0f, 4f, 0f);
+
+            // Variação do Blender: folhosa, pinheiro ou árvore morta de pé (dá menos madeira).
+            GameObject standing = _settings.TreeStandingPrefab;
+            GameObject stump = _settings.TreeStumpPrefab;
+            GameObject sapling = _settings.TreeSaplingPrefab;
+            int wood = _settings.WoodPerTree;
+            if (_environment != null)
+            {
+                float roll = Random.value;
+                GameObject[] pool = roll < _environment.DeadTreeChance
+                    ? _environment.DeadTrees
+                    : roll < _environment.DeadTreeChance + _environment.PineChance ? _environment.PineTrees : _environment.BroadleafTrees;
+                GameObject chosen = EnvironmentCatalog.Pick(pool) ?? EnvironmentCatalog.Pick(_environment.BroadleafTrees);
+                if (chosen != null)
+                {
+                    standing = chosen;
+                    if (pool == _environment.DeadTrees)
+                    {
+                        wood = Mathf.Max(1, Mathf.RoundToInt(wood * 0.6f));
+                    }
+                }
+
+                stump = EnvironmentCatalog.Pick(_environment.Stumps) ?? stump;
+                sapling = EnvironmentCatalog.Pick(_environment.Saplings) ?? sapling;
+            }
 
             TreeResourceNode node = tree.AddComponent<TreeResourceNode>();
-            node.Configure(_settings.TreeStandingPrefab, _settings.TreeStumpPrefab, _settings.TreeSaplingPrefab,
-                _settings.WoodPerTree, _settings.ChopSeconds, _settings.PlantSeconds, _settings.GrowSeconds);
+            node.Configure(standing, stump, sapling, wood, _settings.ChopSeconds, _settings.PlantSeconds, _settings.GrowSeconds);
             tree.SetActive(true);
+        }
+
+        /// <summary>Lugar livre: dentro do mapa, sem encosta, fora do acampamento e sem nada ocupando a célula.</summary>
+        private bool IsFreeSpot(Vector3 point, float campClearance)
+        {
+            if (!IsGoodSpot(point, campClearance))
+            {
+                return false;
+            }
+
+            GridManager grid = _context.Grid;
+            return grid == null || !grid.TryWorldToGrid(point, out GridCoordinate cell) || grid.IsCellBuildable(cell);
+        }
+
+        /// <summary>Prédios, casas e o posto destruídos. Ficam longe do acampamento e ocupam as células.</summary>
+        private void ScatterRuins()
+        {
+            if (_environment == null || _environment.RuinCount <= 0 || _environment.Ruins.Length == 0)
+            {
+                return;
+            }
+
+            Transform root = new GameObject("Ruinas").transform;
+            root.SetParent(transform, false);
+            List<Vector3> placed = new List<Vector3>();
+            int attempts = 0;
+            while (placed.Count < _environment.RuinCount && attempts++ < _environment.RuinCount * 30)
+            {
+                Vector3 point = RandomPointAround(_context.CampCenter, _environment.RuinCampClearance, _settings.PopulateRadius);
+                if (!IsFreeSpot(point, _environment.RuinCampClearance) || IsNear(placed, point, 45f) || !IsFlatArea(point, 9f, 12f))
+                {
+                    continue;
+                }
+
+                GameObject prefab = EnvironmentCatalog.Pick(_environment.Ruins);
+                GameObject ruin = SpawnSceneryPiece(prefab, root, point, Random.Range(0, 4) * 90f + Random.Range(-12f, 12f), 1f);
+                if (ruin == null)
+                {
+                    break;
+                }
+
+                Bounds bounds = WorldBounds(ruin);
+                ReserveCellsAround(point, Mathf.Max(bounds.extents.x, bounds.extents.z) * 0.85f, ruin);
+                placed.Add(point);
+
+                // Restos em volta da ruína: entulho, carro largado e mato.
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 near = point + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(10f, 18f);
+                    if (IsFreeSpot(near, 20f))
+                    {
+                        GameObject extra = i == 0 ? EnvironmentCatalog.Pick(_environment.Vehicles) : EnvironmentCatalog.Pick(_environment.Props);
+                        GameObject piece = SpawnSceneryPiece(extra, root, near, Random.Range(0f, 360f), 1f);
+                        if (piece != null) ReserveCellsAround(near, 1.5f, piece);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Carros abandonados em fila (como num engarrafamento antigo) e objetos soltos.</summary>
+        private void ScatterVehiclesAndProps()
+        {
+            if (_environment == null)
+            {
+                return;
+            }
+
+            Transform root = new GameObject("Restos").transform;
+            root.SetParent(transform, false);
+
+            for (int g = 0; g < _environment.VehicleGroups && _environment.Vehicles.Length > 0; g++)
+            {
+                Vector3 start = RandomPointAround(_context.CampCenter, 45f, _settings.PopulateRadius);
+                float heading = Random.Range(0f, 360f);
+                Vector3 step = Quaternion.Euler(0f, heading, 0f) * Vector3.forward;
+                int count = Random.Range(2, 6);
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 point = start + step * (i * Random.Range(6f, 9f)) +
+                                    Quaternion.Euler(0f, heading + 90f, 0f) * Vector3.forward * Random.Range(-2.2f, 2.2f);
+                    if (!IsFreeSpot(point, 40f))
+                    {
+                        continue;
+                    }
+
+                    GameObject car = SpawnSceneryPiece(EnvironmentCatalog.Pick(_environment.Vehicles), root, point,
+                        heading + 90f + Random.Range(-25f, 25f) + (Random.value < 0.15f ? 90f : 0f), 1f);
+                    if (car != null) ReserveCellsAround(point, 2f, car);
+                }
+            }
+
+            int placed = 0;
+            int attempts = 0;
+            while (placed < _environment.PropCount && attempts++ < _environment.PropCount * MaxPlacementAttemptsPerItem && _environment.Props.Length > 0)
+            {
+                Vector3 point = RandomPointAround(_context.CampCenter, 30f, _settings.PopulateRadius);
+                if (!IsFreeSpot(point, 30f))
+                {
+                    continue;
+                }
+
+                GameObject prop = SpawnSceneryPiece(EnvironmentCatalog.Pick(_environment.Props), root, point, Random.Range(0f, 360f), 1f);
+                if (prop != null) ReserveCellsAround(point, 1.5f, prop);
+                placed++;
+            }
+        }
+
+        /// <summary>Arbustos e touceiras de capim: só visual, somem quando se constrói em cima.</summary>
+        private void ScatterUndergrowth()
+        {
+            if (_environment == null)
+            {
+                return;
+            }
+
+            Transform root = new GameObject("Vegetacao").transform;
+            root.SetParent(transform, false);
+            SpawnUndergrowth(root, _environment.Bushes, _environment.BushCount, 12f);
+            SpawnUndergrowth(root, _environment.GrassClumps, _environment.GrassCount, 7f);
+        }
+
+        private void SpawnUndergrowth(Transform root, GameObject[] pool, int count, float campClearance)
+        {
+            if (pool == null || pool.Length == 0)
+            {
+                return;
+            }
+
+            int placed = 0;
+            int attempts = 0;
+            while (placed < count && attempts++ < count * MaxPlacementAttemptsPerItem)
+            {
+                // Metade nasce perto de outra peça já colocada: o mato cresce em manchas.
+                Vector3 point = placed > 8 && Random.value < 0.5f
+                    ? root.GetChild(Random.Range(0, root.childCount)).position + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f))
+                    : RandomPointAround(_context.CampCenter, campClearance, _settings.PopulateRadius);
+                if (!IsFreeSpot(point, campClearance))
+                {
+                    continue;
+                }
+
+                GameObject piece = SpawnSceneryPiece(EnvironmentCatalog.Pick(pool), root, point, Random.Range(0f, 360f), Random.Range(0.75f, 1.3f), false);
+                if (piece != null) piece.AddComponent<Decoration>();
+                placed++;
+            }
+        }
+
+        private GameObject SpawnSceneryPiece(GameObject prefab, Transform parent, Vector3 point, float yaw, float scale, bool solid = true)
+        {
+            if (prefab == null)
+            {
+                return null;
+            }
+
+            Vector3 position = WorldGround.Snap(point);
+            GameObject piece = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f), parent);
+            piece.transform.localScale = Vector3.one * scale;
+            if (solid && piece.GetComponentInChildren<Collider>() == null)
+            {
+                // Colisor de caixa para clique e para a câmera não atravessar.
+                Bounds bounds = WorldBounds(piece);
+                BoxCollider box = piece.AddComponent<BoxCollider>();
+                box.center = piece.transform.InverseTransformPoint(bounds.center);
+                box.size = new Vector3(bounds.size.x / scale, bounds.size.y / scale, bounds.size.z / scale) * 0.8f;
+            }
+
+            return piece;
+        }
+
+        private static Bounds WorldBounds(GameObject root)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0)
+            {
+                return new Bounds(root.transform.position, Vector3.one);
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            return bounds;
+        }
+
+        private static bool IsNear(List<Vector3> points, Vector3 point, float distance)
+        {
+            float sqr = distance * distance;
+            for (int i = 0; i < points.Count; i++)
+            {
+                if ((points[i] - point).sqrMagnitude < sqr)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Terreno quase plano num raio: ruína grande não fica pendurada em barranco.</summary>
+        private static bool IsFlatArea(Vector3 center, float radius, float maxDegrees)
+        {
+            float h0 = WorldGround.HeightAt(center.x, center.z);
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI / 4f;
+                float h = WorldGround.HeightAt(center.x + Mathf.Cos(angle) * radius, center.z + Mathf.Sin(angle) * radius);
+                if (Mathf.Abs(h - h0) > Mathf.Tan(maxDegrees * Mathf.Deg2Rad) * radius)
+                {
+                    return false;
+                }
+            }
+
+            return WorldGround.SlopeAt(center.x, center.z) <= maxDegrees;
         }
 
         private void ScatterScrap()
         {
-            int target = _settings.ScrapPileCount;
+            int target = Mathf.RoundToInt(_settings.ScrapPileCount * (MapTerrainLoader.Current != null ? MapTerrainLoader.Current.ScrapMultiplier : 1f));
             if (target <= 0)
             {
                 return;
@@ -747,7 +999,7 @@ namespace Reclaim.Settlement
                     ? RandomPointAround(_context.CampCenter, 25f, 160f)
                     : RandomPointAround(_context.CampCenter, 25f, _settings.PopulateRadius);
 
-                if (!IsGoodSpot(point, 20f) || !ClaimSpacing(taken, point, 6f))
+                if (!IsFreeSpot(point, 20f) || !ClaimSpacing(taken, point, 6f))
                 {
                     continue;
                 }
@@ -759,7 +1011,13 @@ namespace Reclaim.Settlement
 
                 bool rubble = Random.value < 0.35f;
                 int amount = Mathf.Max(1, Mathf.RoundToInt(_settings.ScrapPerPile * (rubble ? 0.6f : 1f) * Random.Range(0.7f, 1.3f)));
-                pile.AddComponent<ScrapPile>().Configure(amount, _settings.CollectSeconds, _settings.ScrapPilePrefab, rubble);
+                GameObject visual = _settings.ScrapPilePrefab;
+                if (_environment != null)
+                {
+                    visual = EnvironmentCatalog.Pick(rubble ? _environment.RubblePiles : _environment.ScrapPiles) ?? visual;
+                }
+
+                pile.AddComponent<ScrapPile>().Configure(amount, _settings.CollectSeconds, visual, rubble);
                 pile.SetActive(true);
                 placed++;
             }
@@ -789,7 +1047,7 @@ namespace Reclaim.Settlement
                 }
             }
 
-            return WorldGround.SlopeAt(point.x, point.z) <= _settings.MaxSlopeDegrees;
+            return WorldGround.SlopeAt(point.x, point.z) <= _settings.MaxSlopeDegrees && !WorldGround.IsBlockedGround(point.x, point.z);
         }
 
         /// <summary>Evita itens colados: só um por célula de grade de tamanho "spacing".</summary>

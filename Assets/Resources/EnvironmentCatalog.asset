@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0362a36df66567d4c92b81cb668c98bc, type: 3}
+  m_Name: EnvironmentCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Settlement.EnvironmentCatalog
+  broadleafTrees:
+  - {fileID: 7500462924092925793, guid: 00801fb7b0923e84aa5447607d7bfdf3, type: 3}
+  - {fileID: 5512969582362731316, guid: 7c3213f63b397ea4f959dc47d82bc62e, type: 3}
+  - {fileID: 5434498518765060961, guid: b724a893bf6a3c54c952c922b8c951dc, type: 3}
+  - {fileID: 6852899116121966723, guid: 57d3517d77cbedf458e194f2c0d0a0e3, type: 3}
+  pineTrees:
+  - {fileID: 7406769518074557748, guid: 4c40819f981880d4bab72911727d000d, type: 3}
+  - {fileID: 5088596171982184153, guid: c06bb672649049442a787273df8bd0ae, type: 3}
+  - {fileID: 4460331951964447112, guid: be0a76866773f894c99707218ed6599b, type: 3}
+  deadTrees:
+  - {fileID: 3824170207052811483, guid: c965b3ead6f3e594db759f5a8703a971, type: 3}
+  - {fileID: 5720096197915112619, guid: 14458abedfd18874582c8591f0317a67, type: 3}
+  stumps:
+  - {fileID: 829328805362226509, guid: de4d8a516a272a64b964514110bf5e90, type: 3}
+  - {fileID: 8066925584958867494, guid: 64cd2551e6e556a4d99a442daf2a2574, type: 3}
+  - {fileID: 5212413855697203120, guid: 40cc94a2d81bf9f4f8ddda81f905fbc3, type: 3}
+  - {fileID: 5172992102522431740, guid: d56dbd672c5be24449249ec303796029, type: 3}
+  saplings:
+  - {fileID: 1935765374396933091, guid: 1b9cfdb0e57b8d742a3fb846dd6b8095, type: 3}
+  - {fileID: 3100710189171431545, guid: 3f512688caa71e44da99399d9ac74ba9, type: 3}
+  pineChance: 0.3
+  deadTreeChance: 0.18
+  bushes:
+  - {fileID: 1669658642959169728, guid: 1771847db0c6ead438d34ef5cc8c52bc, type: 3}
+  - {fileID: 3744160501707647959, guid: 6738ac56ea68dfc44bde80a2619b3acd, type: 3}
+  - {fileID: 6683850876204451018, guid: 2db1af26529a7654ebde80cb82ced996, type: 3}
+  - {fileID: 8727244984205093003, guid: 0d0e33e8af08a3640a52ffb4efa70c0c, type: 3}
+  grassClumps:
+  - {fileID: 8674055543190027026, guid: 79b8c73028ed6cb49b4db1e45eaeabe6, type: 3}
+  - {fileID: 3195184719246292919, guid: 96d17a7dabaa1834386ffe2094b0b7a3, type: 3}
+  - {fileID: 582610742753312446, guid: e15ce191ecee61142baec6b96edaf7ce, type: 3}
+  - {fileID: 1577543917672030280, guid: 1ac938467495ad24ebc7a1f8d067366f, type: 3}
+  - {fileID: 4812868013151250628, guid: e004518e258beaa448b03a7441a16453, type: 3}
+  - {fileID: 3661342445381109002, guid: 30f7b61638e7d22478e54a50ac24e8d7, type: 3}
+  bushCount: 260
+  grassCount: 520
+  scrapPiles:
+  - {fileID: 121835828461332751, guid: 9c12dfb8f2abaf24d961fb93da22709a, type: 3}
+  - {fileID: 738115031360434217, guid: 928e6e8050ccdb84184578ea4340681f, type: 3}
+  - {fileID: 888945414770714617, guid: 096465f4319e5874c9258fe3d7196c13, type: 3}
+  rubblePiles:
+  - {fileID: 7349002812726876559, guid: 079b1331ce926a444b295646b8aba739, type: 3}
+  - {fileID: 5279726686884029244, guid: cf66923bc87f5ed46a3cd287db9d151f, type: 3}
+  vehicles:
+  - {fileID: 4265223564312256047, guid: 98e67c8ddd7c3de4aa4a365577a257f8, type: 3}
+  - {fileID: 3658355943940398243, guid: e1f779899743cfa4bb96c94fbfa8b1b0, type: 3}
+  - {fileID: 8167958072949226202, guid: 25ef2f70009bf074e8687fb63e970f1f, type: 3}
+  - {fileID: 4134204099828516327, guid: 3b7d855e4a0ebed41ae250fd4d3f3dc6, type: 3}
+  - {fileID: 3580925001540199833, guid: 4cb66ab1e25d7b14384ae8ec3a57ff98, type: 3}
+  - {fileID: 1200393603523839623, guid: fddf92a28b667984f91d28be3282177c, type: 3}
+  - {fileID: 6394619208386451001, guid: d87a5fa251922c0408267ec7b737a820, type: 3}
+  props:
+  - {fileID: 28088444602118591, guid: ce8ada85647094d439080c7c57610938, type: 3}
+  - {fileID: 3293982925427852652, guid: aae6e7421c4b95e4fa11962618bbb595, type: 3}
+  - {fileID: 834901349720056854, guid: af7f621c9737e0f4794c89450a27f1e7, type: 3}
+  - {fileID: 3948330453218556504, guid: 0c1a9b8cb6a1c9b42b69d9354e7b3856, type: 3}
+  - {fileID: 2276035231589184909, guid: da9d8862fe1cc3243886642036991f53, type: 3}
+  - {fileID: 7785971014644619328, guid: 4ef0ab8757306c441abf26958dbe7d7e, type: 3}
+  - {fileID: 5025209649276396734, guid: fb738877f33dd844abe6350feee32882, type: 3}
+  - {fileID: 2197889370091639571, guid: dd2e12285dcb2ca48a297ae6efb84e8a, type: 3}
+  - {fileID: 8624358102204030001, guid: 25c83598b4f32324fa4fc0dcf4e35812, type: 3}
+  - {fileID: 2743360979320673845, guid: 37036d2d94a87df4a98099725c522738, type: 3}
+  - {fileID: 8342318785939741081, guid: a026c30b2481427418379029e8c4e016, type: 3}
+  - {fileID: 7333338594172054624, guid: c8bb3aeaa3c3f854e8c9476d0cf9c29e, type: 3}
+  - {fileID: 3986563984114938583, guid: 6f9a9cd777cebf24aaf8e029080644f6, type: 3}
+  - {fileID: 3570328436906103664, guid: 4509f5a828348b54c8fb8731b1e1f105, type: 3}
+  - {fileID: 6485933802518116885, guid: ff3357622ef6c1e45933103727fa90ad, type: 3}
+  - {fileID: 3206432770930896405, guid: 1d6ed80dc292a4b43b59c386bcabfbb9, type: 3}
+  - {fileID: 1779954534902477297, guid: 67cac82c5c9660a47958889d63b6881c, type: 3}
+  - {fileID: 3318725254151490237, guid: 55f08f62854981f4180386a95e7b4ad2, type: 3}
+  ruins:
+  - {fileID: 6883548931680463149, guid: baf3e78df3eec5941a96d37b75c65b68, type: 3}
+  - {fileID: 8206101009622967619, guid: cb97c1b480eac5b419df53e1478471d9, type: 3}
+  - {fileID: 794502229092910496, guid: 868b5ba0e56d5d349a4f96cd2bf320d7, type: 3}
+  - {fileID: 1528877930922757847, guid: 7346b61b66e113a4697caccdefd79252, type: 3}
+  vehicleGroups: 9
+  propCount: 45
+  ruinCount: 12
+  ruinCampClearance: 70

@@ -21,3 +21,11 @@ MonoBehaviour:
   hordeEntrances: 4
   contamination: 0.35
   risk: 1
+  terrain: {fileID: 15600000, guid: f736d1f262413f546991194c3afe3242, type: 2}
+  waterLevel: 20
+  waterColor: {r: 0.32, g: 0.05, b: 0.035, a: 0.9}
+  glowLevel: -1
+  glowColor: {r: 1, g: 0.32, b: 0.06, a: 1}
+  fog: 1
+  fogColor: {r: 0.56, g: 0.46, b: 0.44, a: 1}
+  fogDensity: 0.0065

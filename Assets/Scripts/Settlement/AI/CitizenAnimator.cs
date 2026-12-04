@@ -31,6 +31,11 @@ namespace Reclaim.Settlement.AI
             _settings = settings;
             _model = model;
             _animator = GetComponentInChildren<Animator>();
+            if (_animator != null)
+            {
+                // Com culling, o Animator para quando os renderers somem (dentro da barraca) e o rig volta à pose de bind.
+                _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
 
             if (_model != null)
             {

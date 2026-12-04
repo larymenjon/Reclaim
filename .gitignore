@@ -48,3 +48,6 @@ sysinfo.txt
 # OS files
 .DS_Store
 Thumbs.db
+
+# Backups automáticos do Blender
+*.blend1

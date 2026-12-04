@@ -15,15 +15,49 @@ namespace Reclaim.Settlement
         private const float RestRadius = 3.5f;
         private const float FollowChance = 0.55f;
 
+        /// <summary>Parâmetros do Animator do modelo do cachorro (NPC_Cachorro.controller).</summary>
+        public const string SpeedParameter = "Speed";
+        public const string RestingParameter = "Resting";
+
+        private static readonly int SpeedHash = Animator.StringToHash(SpeedParameter);
+        private static readonly int RestingHash = Animator.StringToHash(RestingParameter);
+
         private SettlementContext _context;
         private Citizen _owner;
         private float _speed;
+        private Animator _animator;
+        private Vector3 _lastPosition;
+        private float _measuredSpeed;
+        private bool _resting;
 
         public void Initialize(SettlementContext context)
         {
             _context = context;
             _speed = context.Settings.DogSpeed * Random.Range(0.85f, 1.15f);
+            _animator = GetComponentInChildren<Animator>();
+            _lastPosition = transform.position;
             StartCoroutine(Life());
+        }
+
+        // As corrotinas andam depois do Update, então a velocidade é medida aqui, no fim do quadro.
+        private void LateUpdate()
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            float dt = UnityEngine.Time.deltaTime;
+            if (dt > 0f)
+            {
+                Vector3 delta = transform.position - _lastPosition;
+                delta.y = 0f;
+                _measuredSpeed = Mathf.Lerp(_measuredSpeed, delta.magnitude / dt, 1f - Mathf.Exp(-10f * dt));
+            }
+
+            _lastPosition = transform.position;
+            _animator.SetFloat(SpeedHash, _measuredSpeed);
+            _animator.SetBool(RestingHash, _resting);
         }
 
         private IEnumerator Life()
@@ -53,10 +87,13 @@ namespace Reclaim.Settlement
             Vector2 offset = Random.insideUnitCircle.normalized * RestRadius;
             yield return Walk(center + new Vector3(offset.x, 0f, offset.y), 0.5f);
 
+            _resting = true;
             while (_context.IsSleepTime || _context.IsShelterAlert)
             {
                 yield return new WaitForSeconds(2f);
             }
+
+            _resting = false;
         }
 
         private IEnumerator FollowOwner(float duration)

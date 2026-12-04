@@ -19,6 +19,18 @@ namespace Reclaim.Events
         [SerializeField, Range(0f, 1f)] private float sicknessChance;
         [SerializeField, Range(0f, 1f)] private float cureChance;
 
+        public EventFamilyImpact(int affected, float hunger = 0f, float health = 0f, float morale = 0f,
+            float sickness = 0f, float cure = 0f, int members = 0)
+        {
+            affectedFamilies = affected;
+            memberDelta = members;
+            hungerDelta = hunger;
+            healthDelta = health;
+            moraleDelta = morale;
+            sicknessChance = sickness;
+            cureChance = cure;
+        }
+
         public int AffectedFamilies => affectedFamilies;
         public int MemberDelta => memberDelta;
         public float HungerDelta => hungerDelta;
@@ -44,6 +56,26 @@ namespace Reclaim.Events
         [SerializeField, Min(0f)] private float timedHopeDurationDays;
         [SerializeField] private FamilyPresetData joinerPreset;
         [SerializeField, Min(0)] private int joinerFamilyCount;
+
+        /// <summary>Escolha montada em código (eventos padrão, sem asset).</summary>
+        public static EventChoice Create(string id, string label, string outcome, ResourceAmount[] deltas = null,
+            EventFamilyImpact impact = default, float hope = 0f, float timedHopePerDay = 0f, float timedHopeDays = 0f,
+            FamilyPresetData joiner = null, int joiners = 0)
+        {
+            return new EventChoice
+            {
+                choiceId = id,
+                label = label,
+                outcomeText = outcome,
+                resourceDeltas = deltas != null ? new List<ResourceAmount>(deltas) : new List<ResourceAmount>(),
+                familyImpact = impact,
+                globalHopeDelta = hope,
+                timedHopeDeltaPerDay = timedHopePerDay,
+                timedHopeDurationDays = timedHopeDays,
+                joinerPreset = joiner,
+                joinerFamilyCount = joiners
+            };
+        }
 
         public string ChoiceId => choiceId;
         public string Label => label;

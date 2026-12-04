@@ -11,7 +11,7 @@ namespace Reclaim.Grid
         [Header("Grid Dimensions")]
         [SerializeField] private int gridWidth = 32;
         [SerializeField] private int gridHeight = 32;
-        [SerializeField] private float cellSize = 1f;
+        [SerializeField] private float cellSize = 3f;
         [SerializeField] private Vector3 gridOrigin = Vector3.zero;
         [SerializeField] private bool autoSyncFromTerrain = true;
         [SerializeField] private Terrain sourceTerrain;

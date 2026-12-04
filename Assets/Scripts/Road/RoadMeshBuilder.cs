@@ -12,12 +12,42 @@ namespace Reclaim.Road
         private MeshFilter _filter;
         private MeshRenderer _renderer;
         private MeshCollider _collider;
+        private RoadSettings _settings;
 
         private void Awake()
         {
             _filter = GetComponent<MeshFilter>();
             _renderer = GetComponent<MeshRenderer>();
             _collider = GetComponent<MeshCollider>();
+        }
+
+        private void OnEnable()
+        {
+            RoadResearch.OnPaved += ApplyTier;
+        }
+
+        private void OnDisable()
+        {
+            RoadResearch.OnPaved -= ApplyTier;
+        }
+
+        /// <summary>Troca o visual para o nível atual (rastro de terra ou asfalto).</summary>
+        private void ApplyTier()
+        {
+            if (_settings == null || _renderer == null)
+            {
+                return;
+            }
+
+            Material material = _settings.CurrentMaterial;
+            if (material == null)
+            {
+                Debug.LogWarning("[RoadMeshBuilder] Material da estrada não atribuído no RoadSettings.");
+                return;
+            }
+
+            _renderer.sharedMaterial = material;
+            gameObject.name = RoadResearch.IsPaved ? "Estrada_Asfalto" : "Estrada_Terra";
         }
 
         public void Build(IReadOnlyList<Vector3> controlPoints, RoadSettings settings)
@@ -51,10 +81,8 @@ namespace Reclaim.Road
                 ControlPoints.Add(nodes[i].Position);
             }
 
-            if (settings.RoadMaterial != null)
-                _renderer.sharedMaterial = settings.RoadMaterial;
-            else
-                Debug.LogWarning("[RoadMeshBuilder] roadMaterial nao atribuido no RoadSettings.");
+            _settings = settings;
+            ApplyTier();
 
             var spline = RoadSpline.BuildSpline(nodes, settings.ResolutionPerMeter);
             if (spline.Count < 2)
@@ -125,7 +153,8 @@ namespace Reclaim.Road
 
                     Vector3 pos = center + right * xOff;
                     pos = ProjectPointToTerrain(pos, s);
-                    pos.y -= depression;
+                    // O centro afunda em relação às bordas, nunca abaixo do terreno (senão some sob o chão).
+                    pos.y += s.CenterDepression - depression;
 
                     verts.Add(pos);
                     norms.Add(Vector3.up);
@@ -162,6 +191,7 @@ namespace Reclaim.Road
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents(); // o normal map da terra/asfalto precisa de tangentes
             mesh.RecalculateBounds();
             return mesh;
         }

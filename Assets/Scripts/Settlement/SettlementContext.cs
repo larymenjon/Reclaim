@@ -41,6 +41,9 @@ namespace Reclaim.Settlement
 
         public bool IsWorkTime => Hour >= Settings.WorkStartHour && Hour < Settings.WorkEndHour;
 
+        /// <summary>Janela das obras voluntárias: do início do expediente até uma hora antes de dormir.</summary>
+        public bool IsBuildDaylight => Hour >= Settings.WorkStartHour && Hour < Settings.SleepStartHour - 1f;
+
         /// <summary>Noite: da hora de dormir até uma hora antes do trabalho começar.</summary>
         public bool IsSleepTime => Hour >= Settings.SleepStartHour || Hour < Settings.WorkStartHour - 1f;
 
@@ -57,6 +60,36 @@ namespace Reclaim.Settlement
         public float SecondsPerGameHour => Clock != null ? Clock.SecondsPerGameHour : DefaultSecondsPerGameHour;
 
         public float GameHoursToSeconds(float hours) => hours * SecondsPerGameHour;
+
+        /// <summary>Teto do bônus somado de todas as construções (painéis solares).</summary>
+        public const float MaxWorkEfficiencyBonus = 0.25f;
+
+        private readonly System.Collections.Generic.List<Building> _bonusBuildings = new System.Collections.Generic.List<Building>();
+
+        /// <summary>Construção pronta com Work Efficiency Bonus. Desfeita (Z), sai sozinha da conta.</summary>
+        public void RegisterEfficiencyBuilding(Building building)
+        {
+            if (building != null && building.Data.WorkEfficiencyBonus > 0f && !_bonusBuildings.Contains(building))
+            {
+                _bonusBuildings.Add(building);
+            }
+        }
+
+        /// <summary>Fração extra de eficiência de trabalho para todos (0 a MaxWorkEfficiencyBonus).</summary>
+        public float WorkEfficiencyBonus
+        {
+            get
+            {
+                _bonusBuildings.RemoveAll(b => b == null);
+                float total = 0f;
+                for (int i = 0; i < _bonusBuildings.Count; i++)
+                {
+                    total += _bonusBuildings[i].Data.WorkEfficiencyBonus;
+                }
+
+                return Mathf.Min(total, MaxWorkEfficiencyBonus);
+            }
+        }
 
         /// <summary>Manda todos se abrigarem por algumas horas de jogo (nevasca, tempestade). Usado por eventos.</summary>
         public void RequestShelter(float gameHours)

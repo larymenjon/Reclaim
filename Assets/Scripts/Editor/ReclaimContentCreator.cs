@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Reclaim.Construction;
 using Reclaim.Research;
+using Reclaim.Road;
 using Reclaim.Work;
 using UnityEditor;
 using UnityEngine;
@@ -88,6 +89,9 @@ namespace Reclaim.EditorTools
                 "Planejar ruas, praças e lugares de encontro. A colônia começa a parecer cidade.", all["tijolo"]));
             Add(all, Research("engenharia", "Engenharia civil", ResearchCategory.Construction, 140f, false,
                 "Prédios altos e grandes vãos. Futuro: shopping, estádio e prédios públicos.", all["aco"], all["urbanismo"]));
+            Add(all, Research(RoadResearch.AsphaltId, "Asfalto", ResearchCategory.Urbanism, 110f, false,
+                "Betume tirado do combustível velho e brita do entulho. Os rastros de terra viram asfalto e " +
+                "os moradores andam mais rápido por eles.", all["urbanismo"], all["combustivel"]));
             return all;
         }
 
@@ -153,25 +157,28 @@ namespace Reclaim.EditorTools
             }));
             list.Add(Building(new BuildingSpec("hospital", "Hospital", BuildingCategory.Health, LabPrefab, 3, 2, 40, 40)
             {
-                Description = "Trata doentes da colônia. (Efeito na simulação no próximo marco.)",
+                Description = "Trata doentes da colônia. Médicos curam com remédios.",
+                Jobs = new[] { Slot(JobType.Medic, 2) },
                 MinHouses = 2,
                 RequiredResearch = new[] { research["medicina"] }
             }));
             list.Add(Building(new BuildingSpec("supermercado", "Supermercado", BuildingCategory.Commerce, StoragePrefab, 3, 2, 30, 30)
             {
-                Description = "Distribui comida e itens. (Efeito na simulação no próximo marco.)",
+                Description = "Comerciantes trocam sucata por comida e remédios.",
+                Jobs = new[] { Slot(JobType.Merchant, 2) },
                 MinHouses = 3,
                 RequiredResearch = new[] { research["comercio"] }
             }));
             list.Add(Building(new BuildingSpec("posto_combustivel", "Posto de combustível", BuildingCategory.Commerce, ScrapPrefab, 2, 2, 20, 40)
             {
-                Description = "Guarda e distribui combustível. (Efeito na simulação no próximo marco.)",
+                Description = "Frentistas refinam sucata em combustível para o aquecimento.",
+                Jobs = new[] { Slot(JobType.Refiner, 2) },
                 MinHouses = 3,
                 RequiredResearch = new[] { research["combustivel"] }
             }));
             list.Add(Building(new BuildingSpec("painel_solar", "Painel solar", BuildingCategory.Energy, CubePrefab, 1, 1, 5, 25)
             {
-                Description = "Energia limpa montada com peças recuperadas. (Rede elétrica no próximo marco.)",
+                Description = "Energia limpa montada com peças recuperadas. Acelera o trabalho de todos.",
                 RequiredResearch = new[] { research["energia_renovavel"] }
             }));
             list.Add(Building(new BuildingSpec("praca", "Praça", BuildingCategory.Decoration, CubePrefab, 3, 3, 15, 10)

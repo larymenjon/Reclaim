@@ -43,6 +43,18 @@ namespace Reclaim.Construction
         [Header("Trabalho")]
         [Tooltip("Ofícios que o jogador pode designar quando a obra termina. Vazio = não é local de trabalho.")]
         [SerializeField] private List<JobSlot> jobSlots = new List<JobSlot>();
+        [Tooltip("Agricultor e coletor de água: unidades (comida ou água) por trabalhador a cada hora de expediente, com eficiência total.")]
+        [SerializeField, Min(0f)] private float outputPerWorkerHour = 1f;
+        [Tooltip("Sucata gasta por unidade produzida (comerciante, frentista). 0 = não gasta nada. Sem sucata no estoque, a produção para.")]
+        [SerializeField, Min(0f)] private float scrapPerOutput;
+        [Tooltip("Comerciante: remédios ganhos a cada unidade de comida trocada.")]
+        [SerializeField, Min(0f)] private float medicinePerOutput;
+        [Tooltip("Médico: famílias que cada médico atende por hora de expediente.")]
+        [SerializeField, Min(0f)] private float patientsPerWorkerHour = 0.5f;
+
+        [Header("Bônus da colônia")]
+        [Tooltip("Pronta, soma esta fração à eficiência de trabalho de todos (painel solar: luz e ferramentas elétricas). O total é limitado.")]
+        [SerializeField, Range(0f, 0.5f)] private float workEfficiencyBonus;
 
         [Header("Requisitos (o cartão fica bloqueado até cumprir)")]
         [Tooltip("Construções que precisam ter pelo menos uma pronta.")]
@@ -59,6 +71,8 @@ namespace Reclaim.Construction
         [SerializeField] private bool isStorage;
 
         [Header("Estágios visuais da obra (opcionais)")]
+        [Tooltip("Lote demarcado, mostrado no começo da obra, antes da fundação.")]
+        [SerializeField] private GameObject lotStagePrefab;
         [SerializeField] private GameObject foundationStagePrefab;
         [SerializeField] private GameObject midStagePrefab;
         [SerializeField] private GameObject completedStagePrefab;
@@ -86,8 +100,14 @@ namespace Reclaim.Construction
         public int ScrapCost => scrapCost;
         public float ConstructionDurationSeconds => constructionDurationSeconds;
         public IReadOnlyList<JobSlot> JobSlots => jobSlots;
+        public float OutputPerWorkerHour => outputPerWorkerHour;
+        public float ScrapPerOutput => scrapPerOutput;
+        public float MedicinePerOutput => medicinePerOutput;
+        public float PatientsPerWorkerHour => patientsPerWorkerHour;
+        public float WorkEfficiencyBonus => workEfficiencyBonus;
         public bool ProvidesWarmth => providesWarmth;
         public bool IsGatheringPlace => isGatheringPlace;
+        public GameObject LotStagePrefab => lotStagePrefab;
         public GameObject FoundationStagePrefab => foundationStagePrefab;
         public GameObject MidStagePrefab => midStagePrefab;
         public GameObject CompletedStagePrefab => completedStagePrefab;

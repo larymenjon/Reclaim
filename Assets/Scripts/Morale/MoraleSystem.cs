@@ -41,10 +41,13 @@ namespace Reclaim.Morale
         public event Action<float> OnGlobalHopeChanged;
         public float GlobalHope => _globalHope;
 
+        /// <summary>Esperança inicial da dificuldade do Novo Jogo. Negativo usa o valor do Inspector.</summary>
+        public float InitialHopeOverride { get; set; } = -1f;
+
         public void Initialize(FamilyManager familyManager)
         {
             _familyManager = familyManager;
-            _globalHope = initialGlobalHope;
+            _globalHope = InitialHopeOverride >= 0f ? Mathf.Clamp(InitialHopeOverride, 0f, 100f) : initialGlobalHope;
             _timedModifiers.Clear();
             OnGlobalHopeChanged?.Invoke(_globalHope);
         }

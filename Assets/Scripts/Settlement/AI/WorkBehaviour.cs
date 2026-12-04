@@ -60,6 +60,16 @@ namespace Reclaim.Settlement.AI
                     return WorkRoutines.ResearchCycle(citizen);
                 case JobType.Student:
                     return WorkRoutines.StudyCycle(citizen, citizen.AI.AdultKnowledgePerHour);
+                case JobType.Farmer:
+                    return WorkRoutines.ProductionCycle(citizen, Economy.ResourceType.Food, CitizenActivity.Farming);
+                case JobType.WaterCarrier:
+                    return WorkRoutines.ProductionCycle(citizen, Economy.ResourceType.Water, CitizenActivity.DrawingWater);
+                case JobType.Merchant:
+                    return WorkRoutines.ProductionCycle(citizen, Economy.ResourceType.Food, CitizenActivity.Trading, true);
+                case JobType.Refiner:
+                    return WorkRoutines.ProductionCycle(citizen, Economy.ResourceType.Fuel, CitizenActivity.Refining, true);
+                case JobType.Medic:
+                    return WorkRoutines.MedicCycle(citizen);
                 default:
                     return Wait(UnknownJobWait);
             }

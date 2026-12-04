@@ -17,7 +17,13 @@ namespace Reclaim.Settlement
         [Header("Prefabs de personagens (arraste aqui)")]
         [SerializeField] private GameObject manPrefab;
         [SerializeField] private GameObject womanPrefab;
+        [Tooltip("Variações de homem sorteadas para cada morador. Vazio usa o Man Prefab.")]
+        [SerializeField] private GameObject[] manVariants = new GameObject[0];
+        [Tooltip("Variações de mulher sorteadas para cada moradora. Vazio usa o Woman Prefab.")]
+        [SerializeField] private GameObject[] womanVariants = new GameObject[0];
         [SerializeField] private GameObject childPrefab;
+        [Tooltip("Variações de criança sorteadas para cada uma. Vazio usa o Child Prefab.")]
+        [SerializeField] private GameObject[] childVariants = new GameObject[0];
         [SerializeField] private GameObject dogPrefab;
 
         [Header("Acampamento inicial")]
@@ -108,6 +114,22 @@ namespace Reclaim.Settlement
 
         public GameObject ManPrefab => manPrefab;
         public GameObject WomanPrefab => womanPrefab;
+
+        /// <summary>Prefab sorteado entre as variações; sem variações, o prefab único (pode ser nulo).</summary>
+        public GameObject PickManPrefab() => Pick(manVariants, manPrefab);
+        public GameObject PickWomanPrefab() => Pick(womanVariants, womanPrefab);
+        public GameObject PickChildPrefab() => Pick(childVariants, childPrefab);
+
+        private static GameObject Pick(GameObject[] variants, GameObject fallback)
+        {
+            if (variants == null || variants.Length == 0)
+            {
+                return fallback;
+            }
+
+            GameObject chosen = variants[Random.Range(0, variants.Length)];
+            return chosen != null ? chosen : fallback;
+        }
         public GameObject ChildPrefab => childPrefab;
         public GameObject DogPrefab => dogPrefab;
         public GameObject TentPrefab => tentPrefab;

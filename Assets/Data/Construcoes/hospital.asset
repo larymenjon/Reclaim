@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
   id: hospital
   displayName: Hospital
-  description: "Trata doentes da col\xF4nia. (Efeito na simula\xE7\xE3o no pr\xF3ximo marco.)"
+  description: "Trata doentes da col\xF4nia. Cada m\xE9dico atende uma fam\xEDlia a cada duas horas; com rem\xE9dio, a cura \xE9 certa."
   icon: {fileID: 21300000, guid: ef6fcae447bac76458298771c759be34, type: 3}
   category: 4
   prefab: {fileID: 4189406963026388285, guid: c1bd5b37972f2b74c871aec3eb6cb158, type: 3}
@@ -28,7 +28,14 @@ MonoBehaviour:
   woodCost: 40
   scrapCost: 40
   constructionDurationSeconds: 13
-  jobSlots: []
+  jobSlots:
+  - job: 9
+    capacity: 2
+  outputPerWorkerHour: 0
+  scrapPerOutput: 0
+  medicinePerOutput: 0
+  patientsPerWorkerHour: 0.5
+  workEfficiencyBonus: 0
   requiredBuildings: []
   minCompletedHouses: 2
   requiredResearch:

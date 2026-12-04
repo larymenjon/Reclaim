@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f8fae51582feb4d9dd7c070038e6ea, type: 3}
+  m_Name: horta
+  m_EditorClassIdentifier: Assembly-CSharp::Reclaim.Construction.BuildingData
+  id: horta
+  displayName: "Horta"
+  description: "Canteiros cercados onde os agricultores plantam e colhem comida para a col\xF4nia."
+  icon: {fileID: 21300000, guid: 18a0cdafb6b294540b24225ede36296b, type: 3}
+  category: 0
+  prefab: {fileID: 968321742774532408, guid: dbada312a477c9c40838e979e6afa571, type: 3}
+  size: {x: 4, y: 4}
+  canRotate: 1
+  visualScale: 1
+  fitToFootprint: 1
+  footprintFill: 0.95
+  countsAsHouse: 0
+  familyCapacity: 1
+  woodCost: 15
+  scrapCost: 5
+  constructionDurationSeconds: 12
+  jobSlots:
+  - job: 7
+    capacity: 3
+  outputPerWorkerHour: 1
+  requiredBuildings: []
+  minCompletedHouses: 0
+  requiredResearch: []
+  providesWarmth: 0
+  isGatheringPlace: 0
+  isStorage: 0
+  lotStagePrefab: {fileID: 0}
+  foundationStagePrefab: {fileID: 0}
+  midStagePrefab: {fileID: 0}
+  completedStagePrefab: {fileID: 968321742774532408, guid: dbada312a477c9c40838e979e6afa571, type: 3}

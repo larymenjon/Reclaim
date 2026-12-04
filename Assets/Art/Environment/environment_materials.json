@@ -1,0 +1,1048 @@
+{
+ "items": [
+  {
+   "name": "Aco",
+   "family": "Metal",
+   "color": [
+    0.11,
+    0.11,
+    0.115
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.7,
+   "smoothness": 0.44999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Agulhas",
+   "family": "Agulhas",
+   "color": [
+    0.022,
+    0.048,
+    0.026
+   ],
+   "textureMean": 0.2508107754805961,
+   "metallic": 0.0,
+   "smoothness": 0.19999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Agulhas_Seco",
+   "family": "Agulhas",
+   "color": [
+    0.1,
+    0.06,
+    0.025
+   ],
+   "textureMean": 0.2508107754805961,
+   "metallic": 0.0,
+   "smoothness": 0.15000000000000002,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Amarelo_Sinal",
+   "family": "Metal",
+   "color": [
+    0.33,
+    0.21,
+    0.015
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.1,
+   "smoothness": 0.30000000000000004,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Asfalto",
+   "family": "Concreto",
+   "color": [
+    0.045,
+    0.045,
+    0.045
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Borracha",
+   "family": "Concreto",
+   "color": [
+    0.018,
+    0.018,
+    0.018
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Capim_Foto",
+   "family": "Capim",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "textureMean": 0.5,
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Capim_Seco",
+   "family": "Capim",
+   "color": [
+    0.17,
+    0.13,
+    0.065
+   ],
+   "textureMean": 0.280626490101234,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Capim_Verde",
+   "family": "Capim",
+   "color": [
+    0.07,
+    0.085,
+    0.03
+   ],
+   "textureMean": 0.280626490101234,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Carro_Azul",
+   "family": "Lataria",
+   "color": [
+    0.03,
+    0.06,
+    0.11
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.45,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Bege",
+   "family": "Lataria",
+   "color": [
+    0.25,
+    0.21,
+    0.14
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Branco",
+   "family": "Lataria",
+   "color": [
+    0.36,
+    0.35,
+    0.32
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.45,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Farol",
+   "family": "Concreto",
+   "color": [
+    0.35,
+    0.34,
+    0.3
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Ferrugem",
+   "family": "Ferrugem",
+   "color": [
+    0.07,
+    0.04,
+    0.025
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.2,
+   "smoothness": 0.12,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Lanterna",
+   "family": "Concreto",
+   "color": [
+    0.2,
+    0.02,
+    0.015
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.7,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Plastico",
+   "family": "Concreto",
+   "color": [
+    0.022,
+    0.022,
+    0.024
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Queimado",
+   "family": "Ferrugem",
+   "color": [
+    0.028,
+    0.022,
+    0.019
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.1,
+   "smoothness": 0.05,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Verde",
+   "family": "Lataria",
+   "color": [
+    0.045,
+    0.08,
+    0.05
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Vermelho",
+   "family": "Lataria",
+   "color": [
+    0.17,
+    0.025,
+    0.02
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.45,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Carro_Vidro",
+   "family": "Concreto",
+   "color": [
+    0.03,
+    0.04,
+    0.045
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.85,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": true,
+   "cutout": false
+  },
+  {
+   "name": "Casca",
+   "family": "Casca",
+   "color": [
+    0.075,
+    0.05,
+    0.032
+   ],
+   "textureMean": 0.2979,
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Casca_Cinza",
+   "family": "Casca",
+   "color": [
+    0.085,
+    0.08,
+    0.072
+   ],
+   "textureMean": 0.2979,
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Casca_Morta",
+   "family": "Casca_Morta",
+   "color": [
+    0.12,
+    0.115,
+    0.105
+   ],
+   "textureMean": 0.2996,
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Casca_Pinho",
+   "family": "Casca_Pinho",
+   "color": [
+    0.075,
+    0.06,
+    0.05
+   ],
+   "textureMean": 0.2993,
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Concreto",
+   "family": "Concreto",
+   "color": [
+    0.2,
+    0.2,
+    0.19
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Concreto_Escuro",
+   "family": "Concreto",
+   "color": [
+    0.11,
+    0.105,
+    0.095
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Container_Azul",
+   "family": "Metal",
+   "color": [
+    0.045,
+    0.07,
+    0.11
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.4,
+   "smoothness": 0.30000000000000004,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Entulho",
+   "family": "Entulho",
+   "color": [
+    0.15,
+    0.145,
+    0.135
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Ferrugem_Escura",
+   "family": "Metal",
+   "color": [
+    0.095,
+    0.045,
+    0.022
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.2,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Folha_Escura",
+   "family": "Grama",
+   "color": [
+    0.022,
+    0.045,
+    0.018
+   ],
+   "textureMean": 0.2987,
+   "metallic": 0.0,
+   "smoothness": 0.15000000000000002,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Folha_Pinheiro",
+   "family": "Grama",
+   "color": [
+    0.018,
+    0.04,
+    0.022
+   ],
+   "textureMean": 0.2987,
+   "metallic": 0.0,
+   "smoothness": 0.15000000000000002,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Folha_Verde",
+   "family": "Grama",
+   "color": [
+    0.045,
+    0.075,
+    0.022
+   ],
+   "textureMean": 0.2987,
+   "metallic": 0.0,
+   "smoothness": 0.15000000000000002,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Folhagem_Escura",
+   "family": "Folhas",
+   "color": [
+    0.028,
+    0.055,
+    0.02
+   ],
+   "textureMean": 0.33361428188563647,
+   "metallic": 0.0,
+   "smoothness": 0.19999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Folhagem_Seca",
+   "family": "Folhas",
+   "color": [
+    0.13,
+    0.085,
+    0.03
+   ],
+   "textureMean": 0.33361428188563647,
+   "metallic": 0.0,
+   "smoothness": 0.15000000000000002,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Folhagem_Verde",
+   "family": "Folhas",
+   "color": [
+    0.05,
+    0.085,
+    0.025
+   ],
+   "textureMean": 0.33361428188563647,
+   "metallic": 0.0,
+   "smoothness": 0.19999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Fuligem",
+   "family": "Concreto",
+   "color": [
+    0.018,
+    0.016,
+    0.014
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.1,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Galhos",
+   "family": "Galhos",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "textureMean": 0.5,
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "transparent": false,
+   "cutout": true
+  },
+  {
+   "name": "Grama",
+   "family": "Grama",
+   "color": [
+    0.06,
+    0.07,
+    0.022
+   ],
+   "textureMean": 0.2987,
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Lixo",
+   "family": "Tecido",
+   "color": [
+    0.03,
+    0.03,
+    0.032
+   ],
+   "textureMean": 0.45608458711288524,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Madeira_Corte",
+   "family": "Madeira",
+   "color": [
+    0.3,
+    0.2,
+    0.11
+   ],
+   "textureMean": 0.2999,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Madeira_Velha",
+   "family": "Madeira",
+   "color": [
+    0.14,
+    0.125,
+    0.105
+   ],
+   "textureMean": 0.2999,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Metal_Escuro",
+   "family": "Metal",
+   "color": [
+    0.06,
+    0.06,
+    0.06
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.8,
+   "smoothness": 0.5,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Musgo",
+   "family": "Grama",
+   "color": [
+    0.035,
+    0.06,
+    0.018
+   ],
+   "textureMean": 0.2987,
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Pintura_Azul",
+   "family": "Metal",
+   "color": [
+    0.035,
+    0.07,
+    0.13
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.44999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Pintura_Bege",
+   "family": "Metal",
+   "color": [
+    0.28,
+    0.24,
+    0.16
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Pintura_Branca",
+   "family": "Metal",
+   "color": [
+    0.4,
+    0.39,
+    0.36
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.44999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Pintura_Verde",
+   "family": "Metal",
+   "color": [
+    0.05,
+    0.09,
+    0.055
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Reboco",
+   "family": "Reboco",
+   "color": [
+    0.2,
+    0.185,
+    0.16
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Reboco_Azul",
+   "family": "Reboco",
+   "color": [
+    0.085,
+    0.12,
+    0.14
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.050000000000000044,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Telha_Ceramica",
+   "family": "Tijolo",
+   "color": [
+    0.2,
+    0.07,
+    0.04
+   ],
+   "textureMean": 0.2959,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Terra",
+   "family": "Terra",
+   "color": [
+    0.085,
+    0.055,
+    0.032
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Tijolo",
+   "family": "Tijolo",
+   "color": [
+    0.17,
+    0.05,
+    0.03
+   ],
+   "textureMean": 0.2959,
+   "metallic": 0.0,
+   "smoothness": 0.09999999999999998,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Tinta_Vermelha",
+   "family": "Metal",
+   "color": [
+    0.22,
+    0.025,
+    0.018
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.19999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Vidro",
+   "family": "Concreto",
+   "color": [
+    0.04,
+    0.06,
+    0.07
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.0,
+   "smoothness": 0.85,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": true,
+   "cutout": false
+  },
+  {
+   "name": "Zinco",
+   "family": "Metal",
+   "color": [
+    0.19,
+    0.2,
+    0.21
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.5,
+   "smoothness": 0.5,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  },
+  {
+   "name": "Zinco_Ferrugem",
+   "family": "Metal",
+   "color": [
+    0.19,
+    0.075,
+    0.03
+   ],
+   "textureMean": 0.3,
+   "metallic": 0.3,
+   "smoothness": 0.19999999999999996,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "transparent": false,
+   "cutout": false
+  }
+ ]
+}

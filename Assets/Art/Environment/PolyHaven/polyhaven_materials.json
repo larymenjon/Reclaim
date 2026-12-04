@@ -1,0 +1,238 @@
+{
+ "items": [
+  {
+   "name": "PH_tree_stump_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_tree_stump_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_dead_tree_trunk",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_dead_tree_trunk_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_shrub_02",
+   "cutout": true,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_fern_02",
+   "cutout": true,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_dry_branches_medium_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_rock_moss_set_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_rock_moss_set_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_boulder_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_barrel_03",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_barrel_stove",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_wooden_crate_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_military_crate_m_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_cardboard_box_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_street_lamp_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_street_lamp_01_glass",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_street_lamp_01_bulb",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_modular_chainlink_fence_wire",
+   "cutout": true,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_modular_chainlink_fence_posts",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_covered_car",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_Barrel_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_Barrel_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_can_rusted",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_old_tyre",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_rusted_wheel_rim_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_concrete_road_barrier_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_trashbag",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_metal_trash_can_rust",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_fire_hydrant_aged",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_utility_box_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_utility_box_01",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_propane_tank",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_metal_jerrycan",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_rollershutter_door_graffiti",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_plastic_crate_03",
+   "cutout": false,
+   "normal": true,
+   "metallic": false
+  },
+  {
+   "name": "PH_portable_generator",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_portable_generator_glass",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  },
+  {
+   "name": "PH_television_02",
+   "cutout": false,
+   "normal": true,
+   "metallic": true
+  }
+ ]
+}
